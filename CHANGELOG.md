@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.2.0 (2026-12-02)
+
+- The OAuth consent screen now names the host the authorization code returns to, instead of the app's self-chosen name, unless the app returns to your own device (localhost or a custom app scheme) or to claude.ai or chatgpt.com.
+- For apps that return to a custom scheme such as claude://, the consent screen now shows the scheme instead of a host.
+
 ## 3.1.2 (2026-11-20)
 
 - `get_connection_link` now gives a link that opens the network's own sign-in and connects the account to your workspace directly, with no cut.pro sign-in first.
