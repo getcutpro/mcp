@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.3.1 (2026-12-07)
+
+- Before sharing a checkout link for a plan, the assistant now says that it renews and charges automatically every month (or every year for the annual price) at the current price until you cancel in My account on cut.pro.
+- Before sharing a checkout link for a credit pack, the assistant now says it is a single charge and its credits do not expire.
+
 ## 3.3.0 (2026-12-07)
 
 - Added read-only connections: the OAuth server now offers a `cutpro.read` scope alongside `cutpro`, and the consent screen lets the user narrow a full-access request down to reading only.
