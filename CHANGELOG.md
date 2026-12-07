@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.4.1 (2026-12-07)
+
+- Meta's Muse agent directory (platform.muse.ai) is now a trusted brand host, so its consent screen shows the app's own name instead of the redirect host.
+- The consent screen no longer shows a redirect destination when the authorization code stays on the same device (loopback or app-scheme redirects). For web redirects it still names the host the code is sent to.
+
 ## 3.4.0 (2026-12-07)
 
 - Added support for Meta's Muse connector portal domain verification: set the new `MUSE_CHALLENGE` environment variable and the HTTP server answers `/.well-known/muse-challenge/<token>` with `muse-challenge=<token>`.

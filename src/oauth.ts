@@ -18,7 +18,7 @@ const ACCESS_TTL_S = 3600;
 const REFRESH_TTL_S = 30 * 24 * 3600;
 const CIMD_TTL_S = 3600;
 const MAX_METADATA_BYTES = 20_000;
-const BRAND_HOSTS = ["claude.ai", "chatgpt.com"];
+const BRAND_HOSTS = ["claude.ai", "chatgpt.com", "platform.muse.ai"];
 const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 const PRIVATE_IPV4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^(22[4-9]|2[3-5]\d)\./];
 
@@ -141,7 +141,7 @@ export class CutproOAuthProvider implements OAuthServerProvider {
 		const onDevice = !web || LOOPBACK_HOSTS.includes(redirect.hostname);
 		// Any app registers under any name, so the name shows only when the code stays on this device or returns to the brand's own host; otherwise the screen names where the code goes.
 		const trusted = onDevice || BRAND_HOSTS.includes(redirect.host);
-		res.json({ client_name: trusted ? pending.clientName : redirect.host, redirect_host: web ? redirect.host : redirect.protocol, read_only: isReadOnly(pending.scopes) });
+		res.json({ client_name: trusted ? pending.clientName : redirect.host, redirect_host: onDevice ? null : redirect.host, read_only: isReadOnly(pending.scopes) });
 	}
 
 	// Answer with JSON, not a redirect: a redirect to an app scheme (claude://) never unloads the consent page.
