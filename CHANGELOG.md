@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.4.0 (2026-12-07)
+
+- Added support for Meta's Muse connector portal domain verification: set the new `MUSE_CHALLENGE` environment variable and the HTTP server answers `/.well-known/muse-challenge/<token>` with `muse-challenge=<token>`.
+- The route is only registered when `MUSE_CHALLENGE` is set, so existing deployments behave the same.
+
 ## 3.3.1 (2026-12-07)
 
 - Before sharing a checkout link for a plan, the assistant now says that it renews and charges automatically every month (or every year for the annual price) at the current price until you cancel in My account on cut.pro.

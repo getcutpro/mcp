@@ -645,6 +645,9 @@ async function startHttp(port: number): Promise<void> {
 	// OpenAI proves domain ownership by fetching the token its portal issues for this plugin.
 	const openaiChallenge = process.env.OPENAI_APPS_CHALLENGE;
 	if (openaiChallenge) app.get("/.well-known/openai-apps-challenge", (_req, res) => void res.type("text/plain").send(openaiChallenge));
+	// Meta's Muse portal does the same, with the token in the path and `muse-challenge=<token>` as the body.
+	const museChallenge = process.env.MUSE_CHALLENGE;
+	if (museChallenge) app.get(`/.well-known/muse-challenge/${museChallenge}`, (_req, res) => void res.type("text/plain").send(`muse-challenge=${museChallenge}`));
 
 	app.get("/.well-known/mcp/catalog.json", (_req, res) => {
 		res

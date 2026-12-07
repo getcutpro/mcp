@@ -251,38 +251,38 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Posting: social media posts
 
-| Tool                       | What it does                       | Access          | Notes |
-| -------------------------- | ---------------------------------- | --------------- | ----- |
-| `create_post`              | Create a post                      | sensitive write |       |
-| `list_posts`               | List posts                         | read            |       |
-| `write_post_description`   | Write the post description with AI | write           |       |
-| `list_description_presets` | List saved description styles      | read            |       |
-| `save_description_presets` | Replace saved description styles   | write           |       |
-| `list_used_hashtags`       | Hashtags you already posted with   | read            |       |
-| `get_post_usage`           | Posts left today per account       | read            |       |
-| `get_post_availability`    | Posts per day per account          | read            |       |
-| `get_best_post_time`       | Best time to post per account      | read            |       |
-| `get_post`                 | Get a post                         | read            |       |
-| `cancel_post`              | Cancel a post                      | sensitive write |       |
-| `update_post`              | Update a post                      | sensitive write |       |
-| `reschedule_post_items`    | Move items to a new time           | sensitive write |       |
-| `publish_post`             | Trigger publish                    | sensitive write |       |
-| `retry_post_item`          | Retry a failed item                | sensitive write |       |
-| `delete_post_item`         | Delete a post item                 | sensitive write |       |
+| Tool                       | What it does                       | Access          | Notes                      |
+| -------------------------- | ---------------------------------- | --------------- | -------------------------- |
+| `create_post`              | Create a post                      | sensitive write |                            |
+| `list_posts`               | List posts                         | read            |                            |
+| `write_post_description`   | Write the post description with AI | sensitive write | spends credits, asks first |
+| `list_description_presets` | List saved description styles      | read            |                            |
+| `save_description_presets` | Replace saved description styles   | write           |                            |
+| `list_used_hashtags`       | Hashtags you already posted with   | read            |                            |
+| `get_post_usage`           | Posts left today per account       | read            |                            |
+| `get_post_availability`    | Posts per day per account          | read            |                            |
+| `get_best_post_time`       | Best time to post per account      | read            |                            |
+| `get_post`                 | Get a post                         | read            |                            |
+| `cancel_post`              | Cancel a post                      | sensitive write |                            |
+| `update_post`              | Update a post                      | sensitive write |                            |
+| `reschedule_post_items`    | Move items to a new time           | sensitive write |                            |
+| `publish_post`             | Trigger publish                    | sensitive write |                            |
+| `retry_post_item`          | Retry a failed item                | sensitive write |                            |
+| `delete_post_item`         | Delete a post item                 | sensitive write |                            |
 
 #### Transcription
 
-| Tool                          | What it does                               | Access          | Notes             |
-| ----------------------------- | ------------------------------------------ | --------------- | ----------------- |
-| `create_transcription_upload` | Start an upload                            | write           | local server only |
-| `create_transcription`        | Transcribe a media file                    | write           |                   |
-| `list_transcriptions`         | List transcriptions                        | read            |                   |
-| `import_transcription`        | Transcribe a video from a link             | sensitive write |                   |
-| `get_transcription`           | Get transcription status                   | read            |                   |
-| `delete_transcription`        | Delete a transcription                     | write           |                   |
-| `get_transcription_cues`      | Get the transcript as JSON                 | read            |                   |
-| `update_transcription_cues`   | Correct the transcript text                | write           |                   |
-| `download_transcription`      | Download the transcript as a subtitle file | read            |                   |
+| Tool                          | What it does                               | Access          | Notes                      |
+| ----------------------------- | ------------------------------------------ | --------------- | -------------------------- |
+| `create_transcription_upload` | Start an upload                            | write           | local server only          |
+| `create_transcription`        | Transcribe a media file                    | sensitive write | spends credits, asks first |
+| `list_transcriptions`         | List transcriptions                        | read            |                            |
+| `import_transcription`        | Transcribe a video from a link             | sensitive write |                            |
+| `get_transcription`           | Get transcription status                   | read            |                            |
+| `delete_transcription`        | Delete a transcription                     | write           |                            |
+| `get_transcription_cues`      | Get the transcript as JSON                 | read            |                            |
+| `update_transcription_cues`   | Correct the transcript text                | write           |                            |
+| `download_transcription`      | Download the transcript as a subtitle file | read            |                            |
 
 #### AI characters
 
@@ -293,14 +293,14 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `create_persona_from_preset`     | Create a persona from a ready-made character | write           | opens the CutPro player                             |
 | `favorite_persona_preset`        | Star a ready-made character                  | write           |                                                     |
 | `list_personas`                  | List personas                                | read            | opens the CutPro player                             |
-| `create_persona`                 | Create a persona                             | write           | opens the CutPro player                             |
+| `create_persona`                 | Create a persona                             | sensitive write | spends credits, asks first, opens the CutPro player |
 | `upload_persona_face`            | Upload a reference photo                     | write           | local server only                                   |
 | `quote_persona_swap`             | Price a swap video                           | read            |                                                     |
 | `create_persona_source_upload`   | Upload a source video                        | write           | local server only                                   |
 | `complete_persona_source_upload` | Complete a source video upload               | write           | local server only                                   |
 | `get_persona`                    | Get a persona                                | read            | opens the CutPro player                             |
 | `delete_persona`                 | Delete a persona                             | write           |                                                     |
-| `regenerate_persona`             | Regenerate or edit the persona photo         | write           | opens the CutPro player                             |
+| `regenerate_persona`             | Regenerate or edit the persona photo         | sensitive write | spends credits, asks first, opens the CutPro player |
 | `restore_persona_version`        | Restore a persona version                    | write           |                                                     |
 | `rate_persona_version`           | Rate a persona photo                         | write           |                                                     |
 | `rate_persona_video`             | Rate a persona video                         | write           |                                                     |
