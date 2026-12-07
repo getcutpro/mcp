@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.6.0 (2026-12-07)
+
+- The CutPro server no longer offers plan or credit pack purchase links to Muse, the Meta agent platform, so list_credit_offers and the sales guidance are not provided on that connection, as is already the case for ChatGPT and Codex.
+- Muse connections remain fully usable for creating, editing and posting; only the in-chat selling of plans and credit packs is turned off for them.
+
 ## 3.5.1 (2026-12-07)
 
 - The Claude plugin now presents CutPro as a tool for taking a long video or live stream to posted shorts: clipping, editing, rendering, transcribing and scheduling to TikTok, Instagram, YouTube and other networks.
