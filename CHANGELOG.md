@@ -2,6 +2,13 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.5.0 (2026-12-07)
+
+- The OAuth consent screen now recognizes many more apps and shows their proper names, including Claude Code, Codex, Gemini, Gemini CLI, Perplexity, Le Chat, Cursor, VS Code, GitHub Copilot, Windsurf, Zed and others.
+- Apps running on your own device are matched by the name they register (for example "Claude Code (plugin)" shows as Claude Code), and websites are matched by the host their code returns to.
+- A website that is not a known app is shown by the host its code goes to, instead of the name it registered.
+- The consent details response now includes an `app` field with the recognized app's id, or `null` when the app is not recognized.
+
 ## 3.4.1 (2026-12-07)
 
 - Meta's Muse agent directory (platform.muse.ai) is now a trusted brand host, so its consent screen shows the app's own name instead of the redirect host.

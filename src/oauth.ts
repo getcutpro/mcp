@@ -18,7 +18,41 @@ const ACCESS_TTL_S = 3600;
 const REFRESH_TTL_S = 30 * 24 * 3600;
 const CIMD_TTL_S = 3600;
 const MAX_METADATA_BYTES = 20_000;
-const BRAND_HOSTS = ["claude.ai", "chatgpt.com", "platform.muse.ai"];
+// Apps the consent screen names and draws: a website by the host its code returns to, an app on the person's own device by the name it registered, since that code never leaves the device.
+const KNOWN_APPS: { id: string; name: string; hosts?: string[]; names?: string[] }[] = [
+	{ id: "claude", name: "Claude", hosts: ["claude.ai"], names: ["Claude"] },
+	{ id: "claude-code", name: "Claude Code", names: ["Claude Code"] },
+	{ id: "chatgpt", name: "ChatGPT", hosts: ["chatgpt.com"], names: ["ChatGPT"] },
+	{ id: "codex", name: "Codex", names: ["Codex"] },
+	{ id: "muse", name: "Muse", hosts: ["platform.muse.ai"] },
+	{ id: "gemini", name: "Gemini", hosts: ["gemini.google.com"], names: ["Gemini"] },
+	{ id: "gemini-cli", name: "Gemini CLI", names: ["Gemini CLI"] },
+	{ id: "google", name: "Google", hosts: ["oauth-redirect.googleusercontent.com", "oauth-redirect-test.googleusercontent.com", "oauth-redirect-sandbox.googleusercontent.com"] },
+	{ id: "perplexity", name: "Perplexity", hosts: ["perplexity.ai", "www.perplexity.ai"], names: ["Perplexity"] },
+	{ id: "mistral", name: "Le Chat", hosts: ["chat.mistral.ai"], names: ["Le Chat", "Mistral"] },
+	{ id: "cursor", name: "Cursor", hosts: ["cursor.com", "www.cursor.com"], names: ["Cursor"] },
+	{ id: "vscode", name: "VS Code", names: ["Visual Studio Code", "VS Code", "VSCode"] },
+	{ id: "copilot", name: "GitHub Copilot", names: ["GitHub Copilot"] },
+	{ id: "windsurf", name: "Windsurf", names: ["Windsurf"] },
+	{ id: "zed", name: "Zed", names: ["Zed"] },
+	{ id: "cline", name: "Cline", names: ["Cline"] },
+	{ id: "kiro", name: "Kiro", names: ["Kiro"] },
+	{ id: "trae", name: "Trae", names: ["Trae"] },
+	{ id: "jetbrains", name: "JetBrains", names: ["JetBrains"] },
+	{ id: "warp", name: "Warp", names: ["Warp"] },
+	{ id: "raycast", name: "Raycast", names: ["Raycast"] },
+	{ id: "lm-studio", name: "LM Studio", names: ["LM Studio"] },
+	{ id: "opencode", name: "opencode", names: ["opencode"] },
+	{ id: "openclaw", name: "OpenClaw", names: ["OpenClaw"] },
+	{ id: "goose", name: "Goose", names: ["Goose"] },
+	{ id: "glama", name: "Glama", hosts: ["glama.ai"] },
+	{ id: "apify", name: "Apify", hosts: ["console.apify.com"] },
+	{ id: "base44", name: "Base44", hosts: ["app.base44.com"] },
+	{ id: "superhuman", name: "Superhuman", hosts: ["docs.superhuman.com"] },
+	{ id: "reason", name: "Reason", hosts: ["api.reasonmachines.com"] },
+];
+// Longest first, so "Claude Code (plugin)" is Claude Code and not Claude.
+const KNOWN_NAMES = KNOWN_APPS.flatMap((app) => (app.names ?? []).map((name) => ({ app, name: name.toLowerCase() }))).sort((a, b) => b.name.length - a.name.length);
 const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 const PRIVATE_IPV4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^(22[4-9]|2[3-5]\d)\./];
 
@@ -77,6 +111,12 @@ const CLIENT_METADATA_DOCUMENT = z.object({
 // A token from before scopes were asked for carries none, and keeps the full access it was granted.
 export function isReadOnly(scopes: string[]): boolean {
 	return scopes.includes(READ_SCOPE) && !scopes.includes(FULL_SCOPE);
+}
+
+function knownApp(redirect: URL, onDevice: boolean, registeredName: string) {
+	if (!onDevice) return KNOWN_APPS.find((app) => app.hosts?.includes(redirect.host));
+	const name = registeredName.trim().toLowerCase();
+	return KNOWN_NAMES.find((known) => name === known.name || name.startsWith(`${known.name} `))?.app;
 }
 
 function token(): string {
@@ -139,9 +179,10 @@ export class CutproOAuthProvider implements OAuthServerProvider {
 		const redirect = new URL(pending.redirectUri);
 		const web = redirect.protocol === "https:" || redirect.protocol === "http:";
 		const onDevice = !web || LOOPBACK_HOSTS.includes(redirect.hostname);
-		// Any app registers under any name, so the name shows only when the code stays on this device or returns to the brand's own host; otherwise the screen names where the code goes.
-		const trusted = onDevice || BRAND_HOSTS.includes(redirect.host);
-		res.json({ client_name: trusted ? pending.clientName : redirect.host, redirect_host: onDevice ? null : redirect.host, read_only: isReadOnly(pending.scopes) });
+		const app = knownApp(redirect, onDevice, pending.clientName);
+		// Any app registers under any name, so a website that is not a known app is named by the host its code goes to.
+		const name = app?.name ?? (onDevice ? pending.clientName : redirect.host);
+		res.json({ client_name: name, app: app?.id ?? null, redirect_host: onDevice ? null : redirect.host, read_only: isReadOnly(pending.scopes) });
 	}
 
 	// Answer with JSON, not a redirect: a redirect to an app scheme (claude://) never unloads the consent page.
