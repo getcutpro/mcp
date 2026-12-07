@@ -110,6 +110,8 @@ One tool per [CutPro API](https://cut.pro/docs/reference) endpoint, built from t
 
 135 tools and 10 prompts, generated from the live API spec and the server.
 
+Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `sensitive write` spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.
+
 #### Prompts
 
 Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
@@ -129,213 +131,213 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Account: workspace
 
-| Tool               | What it does          | Notes |
-| ------------------ | --------------------- | ----- |
-| `get_workspace`    | Get current workspace |       |
-| `list_workspaces`  | List workspaces       |       |
-| `create_workspace` | Create a workspace    |       |
-| `rename_workspace` | Rename a workspace    |       |
+| Tool               | What it does          | Access | Notes |
+| ------------------ | --------------------- | ------ | ----- |
+| `get_workspace`    | Get current workspace | read   |       |
+| `list_workspaces`  | List workspaces       | read   |       |
+| `create_workspace` | Create a workspace    | write  |       |
+| `rename_workspace` | Rename a workspace    | write  |       |
 
 #### Account: credits
 
-| Tool                  | What it does                | Notes |
-| --------------------- | --------------------------- | ----- |
-| `get_balance`         | Get balance                 |       |
-| `get_balance_history` | Get credit history          |       |
-| `list_credit_offers`  | List plans and credit packs |       |
+| Tool                  | What it does                | Access | Notes |
+| --------------------- | --------------------------- | ------ | ----- |
+| `get_balance`         | Get balance                 | read   |       |
+| `get_balance_history` | Get credit history          | read   |       |
+| `list_credit_offers`  | List plans and credit packs | read   |       |
 
 #### Clipping: source videos
 
-| Tool                              | What it does                      | Notes             |
-| --------------------------------- | --------------------------------- | ----------------- |
-| `create_video_upload`             | Start an upload                   | local server only |
-| `complete_video_multipart_upload` | Finalize a multipart upload       | local server only |
-| `abort_video_multipart_upload`    | Discard a multipart upload        | local server only |
-| `complete_video_upload`           | Complete an upload                | local server only |
-| `list_videos`                     | List videos                       |                   |
-| `delete_video`                    | Delete a video                    |                   |
-| `get_video`                       | Get a video                       |                   |
-| `download_video_subtitles`        | Download a video's captions       |                   |
-| `request_video_quality`           | Fetch the video above 1080p       |                   |
-| `get_video_quality`               | Progress of the video above 1080p |                   |
+| Tool                              | What it does                      | Access          | Notes             |
+| --------------------------------- | --------------------------------- | --------------- | ----------------- |
+| `create_video_upload`             | Start an upload                   | write           | local server only |
+| `complete_video_multipart_upload` | Finalize a multipart upload       | write           | local server only |
+| `abort_video_multipart_upload`    | Discard a multipart upload        | write           | local server only |
+| `complete_video_upload`           | Complete an upload                | write           | local server only |
+| `list_videos`                     | List videos                       | read            |                   |
+| `delete_video`                    | Delete a video                    | write           |                   |
+| `get_video`                       | Get a video                       | read            |                   |
+| `download_video_subtitles`        | Download a video's captions       | read            |                   |
+| `request_video_quality`           | Fetch the video above 1080p       | sensitive write |                   |
+| `get_video_quality`               | Progress of the video above 1080p | read            |                   |
 
 #### Clipping: clip a video
 
-| Tool                | What it does                | Notes |
-| ------------------- | --------------------------- | ----- |
-| `analyze_video`     | Analyze a video             |       |
-| `create_submission` | Submit a video for clipping |       |
-| `list_submissions`  | List submissions            |       |
-| `get_submission`    | Get submission              |       |
-| `delete_submission` | Delete submission           |       |
-| `retry_submission`  | Retry a failed submission   |       |
+| Tool                | What it does                | Access          | Notes |
+| ------------------- | --------------------------- | --------------- | ----- |
+| `analyze_video`     | Analyze a video             | read            |       |
+| `create_submission` | Submit a video for clipping | sensitive write |       |
+| `list_submissions`  | List submissions            | read            |       |
+| `get_submission`    | Get submission              | read            |       |
+| `delete_submission` | Delete submission           | write           |       |
+| `retry_submission`  | Retry a failed submission   | sensitive write |       |
 
 #### Clipping: clips
 
-| Tool                      | What it does                              | Notes                   |
-| ------------------------- | ----------------------------------------- | ----------------------- |
-| `apply_template`          | Apply template to clips                   |                         |
-| `get_template_job`        | Progress of a submission's template batch |                         |
-| `list_clips`              | List generated clips                      | opens the CutPro player |
-| `delete_clip`             | Delete a clip                             |                         |
-| `download_clip_subtitles` | Download a clip's captions                |                         |
-| `list_clip_ids`           | List clip IDs of a submission             |                         |
-| `duplicate_clip`          | Duplicate a clip                          |                         |
-| `rate_clip`               | Rate a clip                               |                         |
-| `suggest_clip_titles`     | Suggest new titles for a clip             |                         |
-| `rename_clip`             | Rename a clip                             |                         |
-| `get_next_part`           | Whether a clip can get a next part        |                         |
-| `create_next_part`        | Make the next part of a clip              |                         |
-| `render_clip`             | Render a clip                             | opens the CutPro player |
+| Tool                      | What it does                              | Access | Notes                   |
+| ------------------------- | ----------------------------------------- | ------ | ----------------------- |
+| `apply_template`          | Apply template to clips                   | write  |                         |
+| `get_template_job`        | Progress of a submission's template batch | read   |                         |
+| `list_clips`              | List generated clips                      | read   | opens the CutPro player |
+| `delete_clip`             | Delete a clip                             | write  |                         |
+| `download_clip_subtitles` | Download a clip's captions                | read   |                         |
+| `list_clip_ids`           | List clip IDs of a submission             | read   |                         |
+| `duplicate_clip`          | Duplicate a clip                          | write  |                         |
+| `rate_clip`               | Rate a clip                               | write  |                         |
+| `suggest_clip_titles`     | Suggest new titles for a clip             | write  |                         |
+| `rename_clip`             | Rename a clip                             | write  |                         |
+| `get_next_part`           | Whether a clip can get a next part        | read   |                         |
+| `create_next_part`        | Make the next part of a clip              | write  |                         |
+| `render_clip`             | Render a clip                             | write  | opens the CutPro player |
 
 #### Live clipping: monitored channels
 
-| Tool                         | What it does                             | Notes |
-| ---------------------------- | ---------------------------------------- | ----- |
-| `list_monitors`              | List monitored channels                  |       |
-| `create_monitor`             | Monitor a channel                        |       |
-| `search_channels`            | Search channels to monitor               |       |
-| `discover_lives`             | Channels live right now                  |       |
-| `get_monitor`                | Get a monitored channel                  |       |
-| `update_monitor`             | Update a monitor                         |       |
-| `delete_monitor`             | Stop watching a channel                  |       |
-| `start_monitor`              | Start monitoring                         |       |
-| `stop_monitor`               | Stop monitoring                          |       |
-| `list_broadcasts`            | List broadcasts of a live monitor        |       |
-| `get_broadcast`              | Get a broadcast                          |       |
-| `list_broadcast_clip_ids`    | List clip IDs of a broadcast             |       |
-| `list_broadcast_clips`       | List clips of a broadcast                |       |
-| `apply_broadcast_template`   | Apply template to broadcast clips        |       |
-| `get_broadcast_template_job` | Progress of a broadcast's template batch |       |
-| `delete_broadcast_clip`      | Delete a broadcast clip                  |       |
-| `delete_broadcast_clips`     | Delete several broadcast clips           |       |
-| `render_broadcast_clip`      | Render a broadcast clip                  |       |
+| Tool                         | What it does                             | Access          | Notes |
+| ---------------------------- | ---------------------------------------- | --------------- | ----- |
+| `list_monitors`              | List monitored channels                  | read            |       |
+| `create_monitor`             | Monitor a channel                        | sensitive write |       |
+| `search_channels`            | Search channels to monitor               | read            |       |
+| `discover_lives`             | Channels live right now                  | read            |       |
+| `get_monitor`                | Get a monitored channel                  | read            |       |
+| `update_monitor`             | Update a monitor                         | sensitive write |       |
+| `delete_monitor`             | Stop watching a channel                  | write           |       |
+| `start_monitor`              | Start monitoring                         | sensitive write |       |
+| `stop_monitor`               | Stop monitoring                          | sensitive write |       |
+| `list_broadcasts`            | List broadcasts of a live monitor        | read            |       |
+| `get_broadcast`              | Get a broadcast                          | read            |       |
+| `list_broadcast_clip_ids`    | List clip IDs of a broadcast             | read            |       |
+| `list_broadcast_clips`       | List clips of a broadcast                | read            |       |
+| `apply_broadcast_template`   | Apply template to broadcast clips        | write           |       |
+| `get_broadcast_template_job` | Progress of a broadcast's template batch | read            |       |
+| `delete_broadcast_clip`      | Delete a broadcast clip                  | write           |       |
+| `delete_broadcast_clips`     | Delete several broadcast clips           | write           |       |
+| `render_broadcast_clip`      | Render a broadcast clip                  | write           |       |
 
 #### Clipping: strategies
 
-| Tool              | What it does               | Notes |
-| ----------------- | -------------------------- | ----- |
-| `list_strategies` | List clipping strategies   |       |
-| `create_strategy` | Create a clipping strategy |       |
-| `update_strategy` | Update a clipping strategy |       |
-| `delete_strategy` | Delete a clipping strategy |       |
+| Tool              | What it does               | Access | Notes |
+| ----------------- | -------------------------- | ------ | ----- |
+| `list_strategies` | List clipping strategies   | read   |       |
+| `create_strategy` | Create a clipping strategy | write  |       |
+| `update_strategy` | Update a clipping strategy | write  |       |
+| `delete_strategy` | Delete a clipping strategy | write  |       |
 
 #### Editing: templates
 
-| Tool             | What it does   | Notes |
-| ---------------- | -------------- | ----- |
-| `list_templates` | List templates |       |
+| Tool             | What it does   | Access | Notes |
+| ---------------- | -------------- | ------ | ----- |
+| `list_templates` | List templates | read   |       |
 
 #### Editing: export to MP4
 
-| Tool                   | What it does              | Notes                   |
-| ---------------------- | ------------------------- | ----------------------- |
-| `get_render_limits`    | Get render quota          |                         |
-| `create_render`        | Render an edit            |                         |
-| `list_renders`         | List renders              |                         |
-| `create_bulk_download` | Start a bulk download     |                         |
-| `get_bulk_download`    | Get bulk download status  |                         |
-| `get_render`           | Get render status         | opens the CutPro player |
-| `delete_render`        | Cancel or delete a render |                         |
-| `download_render`      | Get render download URL   | opens the CutPro player |
+| Tool                   | What it does              | Access | Notes                   |
+| ---------------------- | ------------------------- | ------ | ----------------------- |
+| `get_render_limits`    | Get render quota          | read   |                         |
+| `create_render`        | Render an edit            | write  |                         |
+| `list_renders`         | List renders              | read   |                         |
+| `create_bulk_download` | Start a bulk download     | write  |                         |
+| `get_bulk_download`    | Get bulk download status  | read   |                         |
+| `get_render`           | Get render status         | read   | opens the CutPro player |
+| `delete_render`        | Cancel or delete a render | write  |                         |
+| `download_render`      | Get render download URL   | read   | opens the CutPro player |
 
 #### Posting: connected accounts
 
-| Tool                  | What it does                       | Notes |
-| --------------------- | ---------------------------------- | ----- |
-| `list_connections`    | List connections                   |       |
-| `get_connection_link` | Get the link to connect an account |       |
-| `get_connection`      | Get a connection                   |       |
+| Tool                  | What it does                       | Access | Notes |
+| --------------------- | ---------------------------------- | ------ | ----- |
+| `list_connections`    | List connections                   | read   |       |
+| `get_connection_link` | Get the link to connect an account | read   |       |
+| `get_connection`      | Get a connection                   | read   |       |
 
 #### Posting: social media posts
 
-| Tool                       | What it does                       | Notes |
-| -------------------------- | ---------------------------------- | ----- |
-| `create_post`              | Create a post                      |       |
-| `list_posts`               | List posts                         |       |
-| `write_post_description`   | Write the post description with AI |       |
-| `list_description_presets` | List saved description styles      |       |
-| `save_description_presets` | Replace saved description styles   |       |
-| `list_used_hashtags`       | Hashtags you already posted with   |       |
-| `get_post_usage`           | Posts left today per account       |       |
-| `get_post_availability`    | Posts per day per account          |       |
-| `get_best_post_time`       | Best time to post per account      |       |
-| `get_post`                 | Get a post                         |       |
-| `cancel_post`              | Cancel a post                      |       |
-| `update_post`              | Update a post                      |       |
-| `reschedule_post_items`    | Move items to a new time           |       |
-| `publish_post`             | Trigger publish                    |       |
-| `retry_post_item`          | Retry a failed item                |       |
-| `delete_post_item`         | Delete a post item                 |       |
+| Tool                       | What it does                       | Access          | Notes |
+| -------------------------- | ---------------------------------- | --------------- | ----- |
+| `create_post`              | Create a post                      | sensitive write |       |
+| `list_posts`               | List posts                         | read            |       |
+| `write_post_description`   | Write the post description with AI | write           |       |
+| `list_description_presets` | List saved description styles      | read            |       |
+| `save_description_presets` | Replace saved description styles   | write           |       |
+| `list_used_hashtags`       | Hashtags you already posted with   | read            |       |
+| `get_post_usage`           | Posts left today per account       | read            |       |
+| `get_post_availability`    | Posts per day per account          | read            |       |
+| `get_best_post_time`       | Best time to post per account      | read            |       |
+| `get_post`                 | Get a post                         | read            |       |
+| `cancel_post`              | Cancel a post                      | sensitive write |       |
+| `update_post`              | Update a post                      | sensitive write |       |
+| `reschedule_post_items`    | Move items to a new time           | sensitive write |       |
+| `publish_post`             | Trigger publish                    | sensitive write |       |
+| `retry_post_item`          | Retry a failed item                | sensitive write |       |
+| `delete_post_item`         | Delete a post item                 | sensitive write |       |
 
 #### Transcription
 
-| Tool                          | What it does                               | Notes             |
-| ----------------------------- | ------------------------------------------ | ----------------- |
-| `create_transcription_upload` | Start an upload                            | local server only |
-| `create_transcription`        | Transcribe a media file                    |                   |
-| `list_transcriptions`         | List transcriptions                        |                   |
-| `import_transcription`        | Transcribe a video from a link             |                   |
-| `get_transcription`           | Get transcription status                   |                   |
-| `delete_transcription`        | Delete a transcription                     |                   |
-| `get_transcription_cues`      | Get the transcript as JSON                 |                   |
-| `update_transcription_cues`   | Correct the transcript text                |                   |
-| `download_transcription`      | Download the transcript as a subtitle file |                   |
+| Tool                          | What it does                               | Access          | Notes             |
+| ----------------------------- | ------------------------------------------ | --------------- | ----------------- |
+| `create_transcription_upload` | Start an upload                            | write           | local server only |
+| `create_transcription`        | Transcribe a media file                    | write           |                   |
+| `list_transcriptions`         | List transcriptions                        | read            |                   |
+| `import_transcription`        | Transcribe a video from a link             | sensitive write |                   |
+| `get_transcription`           | Get transcription status                   | read            |                   |
+| `delete_transcription`        | Delete a transcription                     | write           |                   |
+| `get_transcription_cues`      | Get the transcript as JSON                 | read            |                   |
+| `update_transcription_cues`   | Correct the transcript text                | write           |                   |
+| `download_transcription`      | Download the transcript as a subtitle file | read            |                   |
 
 #### AI characters
 
-| Tool                             | What it does                                 | Notes                                               |
-| -------------------------------- | -------------------------------------------- | --------------------------------------------------- |
-| `get_persona_catalog`            | Get traits, prices and limits                |                                                     |
-| `list_persona_presets`           | List ready-made characters                   |                                                     |
-| `create_persona_from_preset`     | Create a persona from a ready-made character | opens the CutPro player                             |
-| `favorite_persona_preset`        | Star a ready-made character                  |                                                     |
-| `list_personas`                  | List personas                                | opens the CutPro player                             |
-| `create_persona`                 | Create a persona                             | opens the CutPro player                             |
-| `upload_persona_face`            | Upload a reference photo                     | local server only                                   |
-| `quote_persona_swap`             | Price a swap video                           |                                                     |
-| `create_persona_source_upload`   | Upload a source video                        | local server only                                   |
-| `complete_persona_source_upload` | Complete a source video upload               | local server only                                   |
-| `get_persona`                    | Get a persona                                | opens the CutPro player                             |
-| `delete_persona`                 | Delete a persona                             |                                                     |
-| `regenerate_persona`             | Regenerate or edit the persona photo         | opens the CutPro player                             |
-| `restore_persona_version`        | Restore a persona version                    |                                                     |
-| `rate_persona_version`           | Rate a persona photo                         |                                                     |
-| `rate_persona_video`             | Rate a persona video                         |                                                     |
-| `save_persona`                   | Save or rename a persona                     |                                                     |
-| `create_persona_video`           | Create a persona video                       | spends credits, asks first, opens the CutPro player |
-| `list_persona_videos`            | List a persona's videos                      | opens the CutPro player                             |
-| `get_persona_video`              | Get a persona video                          | opens the CutPro player                             |
-| `read_persona_shot_product`      | Read a product from its page link            |                                                     |
-| `upload_persona_shot_photo`      | Upload a product photo                       | local server only                                   |
-| `create_persona_shot`            | Create a persona photo                       | spends credits, asks first                          |
-| `list_persona_shots`             | List a persona's photos                      |                                                     |
-| `get_persona_shot`               | Get a persona photo                          |                                                     |
+| Tool                             | What it does                                 | Access          | Notes                                               |
+| -------------------------------- | -------------------------------------------- | --------------- | --------------------------------------------------- |
+| `get_persona_catalog`            | Get traits, prices and limits                | read            |                                                     |
+| `list_persona_presets`           | List ready-made characters                   | read            |                                                     |
+| `create_persona_from_preset`     | Create a persona from a ready-made character | write           | opens the CutPro player                             |
+| `favorite_persona_preset`        | Star a ready-made character                  | write           |                                                     |
+| `list_personas`                  | List personas                                | read            | opens the CutPro player                             |
+| `create_persona`                 | Create a persona                             | write           | opens the CutPro player                             |
+| `upload_persona_face`            | Upload a reference photo                     | write           | local server only                                   |
+| `quote_persona_swap`             | Price a swap video                           | read            |                                                     |
+| `create_persona_source_upload`   | Upload a source video                        | write           | local server only                                   |
+| `complete_persona_source_upload` | Complete a source video upload               | write           | local server only                                   |
+| `get_persona`                    | Get a persona                                | read            | opens the CutPro player                             |
+| `delete_persona`                 | Delete a persona                             | write           |                                                     |
+| `regenerate_persona`             | Regenerate or edit the persona photo         | write           | opens the CutPro player                             |
+| `restore_persona_version`        | Restore a persona version                    | write           |                                                     |
+| `rate_persona_version`           | Rate a persona photo                         | write           |                                                     |
+| `rate_persona_video`             | Rate a persona video                         | write           |                                                     |
+| `save_persona`                   | Save or rename a persona                     | write           |                                                     |
+| `create_persona_video`           | Create a persona video                       | sensitive write | spends credits, asks first, opens the CutPro player |
+| `list_persona_videos`            | List a persona's videos                      | write           | opens the CutPro player                             |
+| `get_persona_video`              | Get a persona video                          | write           | opens the CutPro player                             |
+| `read_persona_shot_product`      | Read a product from its page link            | sensitive write |                                                     |
+| `upload_persona_shot_photo`      | Upload a product photo                       | write           | local server only                                   |
+| `create_persona_shot`            | Create a persona photo                       | sensitive write | spends credits, asks first                          |
+| `list_persona_shots`             | List a persona's photos                      | read            |                                                     |
+| `get_persona_shot`               | Get a persona photo                          | read            |                                                     |
 
 #### Generate with AI: models
 
-| Tool                   | What it does                        | Notes |
-| ---------------------- | ----------------------------------- | ----- |
-| `list_models`          | List every AI model                 |       |
-| `list_featured_models` | List the models worth starting with |       |
+| Tool                   | What it does                        | Access | Notes |
+| ---------------------- | ----------------------------------- | ------ | ----- |
+| `list_models`          | List every AI model                 | read   |       |
+| `list_featured_models` | List the models worth starting with | read   |       |
 
 #### Generate with AI: images, videos, sound and 3D
 
-| Tool                            | What it does                                      | Notes                                               |
-| ------------------------------- | ------------------------------------------------- | --------------------------------------------------- |
-| `get_generation_webhook_secret` | Get the secret that signs generation webhooks     |                                                     |
-| `upload_generation_image`       | Upload a reference image                          | local server only                                   |
-| `upload_generation_media`       | Upload an image, video or sound to generate from  | local server only                                   |
-| `quote_generation`              | Price a generation without generating             |                                                     |
-| `create_generation`             | Generate an image, a video, a sound or a 3D model | spends credits, asks first, opens the CutPro player |
-| `list_generations`              | List generations                                  | opens the CutPro player                             |
-| `get_generation`                | Get a generation                                  | opens the CutPro player                             |
-| `delete_generation`             | Delete a generation                               |                                                     |
-| `open_generation_edit`          | Open a generated or persona video to edit or post |                                                     |
-| `improve_generation_prompt`     | Rewrite a short request in more detail            |                                                     |
-| `rate_generation`               | Rate a generation                                 |                                                     |
-| `request_generation_refund`     | Ask for the credits of a generation back          |                                                     |
-| `download_generation`           | Get the download link of a generation             |                                                     |
+| Tool                            | What it does                                      | Access          | Notes                                               |
+| ------------------------------- | ------------------------------------------------- | --------------- | --------------------------------------------------- |
+| `get_generation_webhook_secret` | Get the secret that signs generation webhooks     | read            |                                                     |
+| `upload_generation_image`       | Upload a reference image                          | write           | local server only                                   |
+| `upload_generation_media`       | Upload an image, video or sound to generate from  | write           | local server only                                   |
+| `quote_generation`              | Price a generation without generating             | read            |                                                     |
+| `create_generation`             | Generate an image, a video, a sound or a 3D model | sensitive write | spends credits, asks first, opens the CutPro player |
+| `list_generations`              | List generations                                  | read            | opens the CutPro player                             |
+| `get_generation`                | Get a generation                                  | read            | opens the CutPro player                             |
+| `delete_generation`             | Delete a generation                               | write           |                                                     |
+| `open_generation_edit`          | Open a generated or persona video to edit or post | write           |                                                     |
+| `improve_generation_prompt`     | Rewrite a short request in more detail            | sensitive write |                                                     |
+| `rate_generation`               | Rate a generation                                 | write           |                                                     |
+| `request_generation_refund`     | Ask for the credits of a generation back          | write           |                                                     |
+| `download_generation`           | Get the download link of a generation             | write           |                                                     |
 
 <!-- tools:end -->
 

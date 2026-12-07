@@ -8,6 +8,8 @@ import { InvalidGrantError, InvalidTokenError, type AuthInfo, type Authorization
 import type { KV } from "./store.js";
 import { z } from "zod";
 
+export const FULL_SCOPE = "cutpro";
+export const READ_SCOPE = "cutpro.read";
 const CLIENT_TTL_S = 90 * 24 * 3600;
 const CODE_TTL_S = 600;
 // Long enough to sign up and verify a phone on cut.pro before consenting.
@@ -72,6 +74,11 @@ const CLIENT_METADATA_DOCUMENT = z.object({
 	scope: z.string().optional(),
 });
 
+// A token from before scopes were asked for carries none, and keeps the full access it was granted.
+export function isReadOnly(scopes: string[]): boolean {
+	return scopes.includes(READ_SCOPE) && !scopes.includes(FULL_SCOPE);
+}
+
 function token(): string {
 	return randomBytes(32).toString("base64url");
 }
@@ -134,7 +141,7 @@ export class CutproOAuthProvider implements OAuthServerProvider {
 		const onDevice = !web || LOOPBACK_HOSTS.includes(redirect.hostname);
 		// Any app registers under any name, so the name shows only when the code stays on this device or returns to the brand's own host; otherwise the screen names where the code goes.
 		const trusted = onDevice || BRAND_HOSTS.includes(redirect.host);
-		res.json({ client_name: trusted ? pending.clientName : redirect.host, redirect_host: web ? redirect.host : redirect.protocol });
+		res.json({ client_name: trusted ? pending.clientName : redirect.host, redirect_host: web ? redirect.host : redirect.protocol, read_only: isReadOnly(pending.scopes) });
 	}
 
 	// Answer with JSON, not a redirect: a redirect to an app scheme (claude://) never unloads the consent page.
@@ -166,7 +173,8 @@ export class CutproOAuthProvider implements OAuthServerProvider {
 			clientId: pending.clientId,
 			redirectUri: pending.redirectUri,
 			codeChallenge: pending.codeChallenge,
-			scopes: pending.scopes,
+			// The user may narrow a full request to reading, never widen a read-only one.
+			scopes: body.read_only === "1" || isReadOnly(pending.scopes) ? [READ_SCOPE] : pending.scopes,
 			apiKey,
 			expiresAt: Date.now() + CODE_TTL_S * 1000,
 		};
@@ -196,7 +204,9 @@ export class CutproOAuthProvider implements OAuthServerProvider {
 		if (entry.clientId !== client.client_id) throw new InvalidGrantError("grant does not belong to this client");
 		// A key revoked on cut.pro ends the connection here, so the client asks the user to connect again instead of failing on every call.
 		if ((await this.keyStatus(entry.apiKey)) === 401) throw new InvalidGrantError("access was revoked");
-		return this.issueTokens(entry.clientId, client.client_name ?? "", scopes && scopes.length ? scopes : entry.scopes, entry.apiKey);
+		// RFC 6749 §6: a refresh never gains a scope the grant did not have, so a read-only connection cannot ask its way back to full access.
+		const narrowed = scopes?.length && scopes.every((scope) => entry.scopes.includes(scope)) ? scopes : entry.scopes;
+		return this.issueTokens(entry.clientId, client.client_name ?? "", narrowed, entry.apiKey);
 	}
 
 	async verifyAccessToken(accessToken: string): Promise<AuthInfo> {

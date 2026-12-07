@@ -2,6 +2,14 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.3.0 (2026-12-07)
+
+- Added read-only connections: the OAuth server now offers a `cutpro.read` scope alongside `cutpro`, and the consent screen lets the user narrow a full-access request down to reading only.
+- A read-only connection lists only the tools that change nothing, and tells the assistant to ask the user to reconnect with full access when they want to create, edit, delete, post or spend credits.
+- Existing connections keep full access. Refreshing a token can never widen its scope, so a read-only connection cannot regain full access.
+- The README tool tables now have an Access column that labels each tool `read`, `write` or `sensitive write`. A sensitive write spends or sells credits, or reaches outside CutPro.
+- Tools that charge credits without an agreed price, such as transcription billed per minute, are now treated as spending credits, so clients ask before running them.
+
 ## 3.2.0 (2026-12-02)
 
 - The OAuth consent screen now names the host the authorization code returns to, instead of the app's self-chosen name, unless the app returns to your own device (localhost or a custom app scheme) or to claude.ai or chatgpt.com.

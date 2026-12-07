@@ -15,7 +15,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter, requireBearerAuth } from "@modelcontextprotocol/server-legacy/auth";
 import express, { type ErrorRequestHandler, type Request, type RequestHandler } from "express";
-import { CutproOAuthProvider } from "./oauth.js";
+import { CutproOAuthProvider, FULL_SCOPE, isReadOnly, READ_SCOPE } from "./oauth.js";
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import pkg from "../package.json" with { type: "json" };
@@ -28,6 +28,8 @@ const SERVER_VERSION = pkg.version;
 const SERVER_DESCRIPTION = "Create images, videos, music, voices, sound effects and 3D with any AI model, plus AI video clips.";
 const SERVER_INSTRUCTIONS =
 	"Use CutPro whenever the user, in any language, wants to create or edit an image, a video, an ad, a product photo, a thumbnail, a song, a soundtrack, a sound effect, a voice-over, a talking avatar, a 3D model or an AI character, clip a long video or a live stream into shorts, post or schedule to social networks, or transcribe audio and video. Reply in the user's language. Before anything that spends credits or publishes, read the price (quote_generation for generations) and wait for the user's yes.";
+const READ_ONLY_INSTRUCTIONS =
+	"This connection is read-only: it can look at the user's CutPro library, balance and posts, but cannot create, edit, delete, post or spend credits. When the user asks for any of that, tell them to reconnect CutPro with full access.";
 const SALES_INSTRUCTIONS =
 	"When a job needs more credits than the workspace has, or the user asks about plans or prices, list_credit_offers gives the plans and credit packs at the user's own price, each with a cut.pro checkout link: suggest the smallest pack that covers what is missing, or a plan when the user creates every month, show prices as money in the user's format, and hand over the one link that matches the choice. Once the user says they paid, check get_balance and carry on with the job that was waiting. When can_buy is false, only the workspace owner can pay. Never bring up plans unprompted.";
 // OpenAI's plugin policy forbids selling plans or credits inside its apps, and their OAuth clients register under these names.
@@ -97,6 +99,8 @@ const OPERATION = z.object({
 			hidden: z.boolean().optional(),
 			// Sells plans or credits, which some AI apps do not allow inside them.
 			commerce: z.boolean().optional(),
+			// Spends credits without taking an agreed `credits` price, like a transcription charged per minute.
+			charges: z.boolean().optional(),
 		})
 		.optional(),
 });
@@ -172,7 +176,7 @@ function toEndpoints(spec: z.infer<typeof SPEC>): Map<string, Endpoint> {
 				localFiles: operation["x-mcp"]?.localFiles ?? false,
 				commerce: operation["x-mcp"]?.commerce ?? false,
 				// A route that takes the agreed `credits` spends them; the user confirms that price in the client itself where it can ask.
-				charges: method === "post" && typeof body?.properties?.credits === "object",
+				charges: (method === "post" && typeof body?.properties?.credits === "object") || (operation["x-mcp"]?.charges ?? false),
 				tool: {
 					name,
 					title: operation.summary,
@@ -192,6 +196,12 @@ function toEndpoints(spec: z.infer<typeof SPEC>): Map<string, Endpoint> {
 		}
 	}
 	return endpoints;
+}
+
+// Meta's Muse asks every connector to class each tool, and approves a sensitive write on every use: anything that spends money or reaches outside CutPro is one.
+function accessOf(endpoint: Endpoint): "read" | "write" | "sensitive write" {
+	if (endpoint.tool.annotations?.readOnlyHint) return "read";
+	return endpoint.charges || endpoint.commerce || endpoint.tool.annotations?.openWorldHint ? "sensitive write" : "write";
 }
 
 let spec: { fetchedAt: number; endpoints: Promise<Map<string, Endpoint>> } | undefined;
@@ -288,9 +298,9 @@ async function writeReadme(path: string): Promise<void> {
 				const notes = [endpoint.charges ? "spends credits, asks first" : null, endpoint.tool._meta ? "opens the CutPro player" : null, endpoint.localFiles ? "local server only" : null]
 					.filter(Boolean)
 					.join(", ");
-				return `| \`${endpoint.tool.name}\` | ${(endpoint.tool.title ?? "").replaceAll("|", "\\|")} | ${notes} |`;
+				return `| \`${endpoint.tool.name}\` | ${(endpoint.tool.title ?? "").replaceAll("|", "\\|")} | ${accessOf(endpoint)} | ${notes} |`;
 			});
-		return [`#### ${tag}`, "", "| Tool | What it does | Notes |", "| --- | --- | --- |", ...rows].join("\n");
+		return [`#### ${tag}`, "", "| Tool | What it does | Access | Notes |", "| --- | --- | --- | --- |", ...rows].join("\n");
 	});
 	const prompts = [
 		"#### Prompts",
@@ -304,6 +314,8 @@ async function writeReadme(path: string): Promise<void> {
 	const block = [
 		README_START,
 		`${endpoints.length} tools and ${PROMPTS.length} prompts, generated from the live API spec and the server.`,
+		"",
+		"Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `sensitive write` spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.",
 		"",
 		prompts,
 		"",
@@ -430,10 +442,11 @@ const CACHE_HINTS = {
 } as const;
 
 // A remote client has no filesystem to upload from, so it never sees the routes that need one.
-function buildServer(creds: Creds, { localFiles, commerce, notice = null }: { localFiles: boolean; commerce: boolean; notice?: string | null }): Server {
+function buildServer(creds: Creds, { localFiles, commerce, readOnly = false, notice = null }: { localFiles: boolean; commerce: boolean; readOnly?: boolean; notice?: string | null }): Server {
 	const api = createApi(creds);
-	const available = async () => new Map([...(await loadEndpoints())].filter(([, endpoint]) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce)));
-	const instructions = commerce ? `${SERVER_INSTRUCTIONS} ${SALES_INSTRUCTIONS}` : SERVER_INSTRUCTIONS;
+	const available = async () =>
+		new Map([...(await loadEndpoints())].filter(([, endpoint]) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || accessOf(endpoint) === "read")));
+	const instructions = [SERVER_INSTRUCTIONS, readOnly ? READ_ONLY_INSTRUCTIONS : null, commerce ? SALES_INSTRUCTIONS : null].filter(Boolean).join(" ");
 	const server = new Server(
 		{ name: "cutpro", title: "CutPro", version: SERVER_VERSION, description: SERVER_DESCRIPTION, websiteUrl: SERVER_WEBSITE, icons: SERVER_ICONS },
 		{
@@ -568,7 +581,7 @@ const AUTH_METADATA_EXTRAS: Record<string, Record<string, unknown>> = {
 					revocation_uri: "https://mcp.cut.pro/revoke",
 					grant_types: ["authorization_code", "refresh_token"],
 					code_challenge_methods: ["S256"],
-					scopes: ["cutpro"],
+					scopes: [FULL_SCOPE, READ_SCOPE],
 					credential_types_supported: ["oauth2_access_token"],
 					self_service: true,
 				},
@@ -662,7 +675,7 @@ async function startHttp(port: number): Promise<void> {
 				issuerUrl,
 				resourceServerUrl,
 				resourceName: "CutPro",
-				scopesSupported: ["cutpro"],
+				scopesSupported: [FULL_SCOPE, READ_SCOPE],
 				clientRegistrationOptions: platformLimit(60 * 60 * 1000, 2000),
 				tokenOptions: platformLimit(15 * 60 * 1000, 5000),
 				revocationOptions: platformLimit(15 * 60 * 1000, 2000),
@@ -688,7 +701,7 @@ async function startHttp(port: number): Promise<void> {
 		const clientName = authInfo?.extra?.clientName;
 		return buildServer(
 			{ apiKey, workspaceId: requestInfo?.headers.get("x-workspace-id") ?? process.env.CUTPRO_WORKSPACE_ID },
-			{ localFiles: false, commerce: typeof clientName === "string" && sellsTo(clientName) },
+			{ localFiles: false, commerce: typeof clientName === "string" && sellsTo(clientName), readOnly: isReadOnly(authInfo?.scopes ?? []) },
 		);
 	});
 	const mcp = toNodeHandler(handler);
