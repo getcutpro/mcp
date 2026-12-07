@@ -2,6 +2,12 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.5.1 (2026-12-07)
+
+- The Claude plugin now presents CutPro as a tool for taking a long video or live stream to posted shorts: clipping, editing, rendering, transcribing and scheduling to TikTok, Instagram, YouTube and other networks.
+- The AI features are now described as additions for your clips: thumbnails, B-roll, voice-overs, soundtracks, sound effects, 3D assets, upscaling, background removal and AI characters. The price is shown before anything is spent.
+- The plugin listing has a new description, reordered keywords (now including Instagram, subtitles and B-roll) and a new icon.
+
 ## 3.5.0 (2026-12-07)
 
 - The OAuth consent screen now recognizes many more apps and shows their proper names, including Claude Code, Codex, Gemini, Gemini CLI, Perplexity, Le Chat, Cursor, VS Code, GitHub Copilot, Windsurf, Zed and others.
