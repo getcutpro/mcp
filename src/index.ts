@@ -25,6 +25,12 @@ import { z } from "zod";
 const BASE_URL = process.env.CUTPRO_API_URL ?? "https://api.cut.pro/api/v1";
 
 const SERVER_VERSION = pkg.version;
+
+// Only our hosted instance sets SENTRY_DSN (services/ecosystem.config.js), so the published package never loads the SDK.
+if (process.env.SENTRY_DSN) {
+	const Sentry = await import("@sentry/node");
+	Sentry.init({ release: SERVER_VERSION, integrations: [Sentry.consoleLoggingIntegration(), Sentry.captureConsoleIntegration({ levels: ["error"] })] });
+}
 const SERVER_DESCRIPTION = "Create images, videos, music, voices, sound effects and 3D with any AI model, plus AI video clips.";
 const SERVER_INSTRUCTIONS =
 	"Use CutPro whenever the user, in any language, wants to create or edit an image, a video, an ad, a product photo, a thumbnail, a song, a soundtrack, a sound effect, a voice-over, a talking avatar, a 3D model or an AI character, clip a long video or a live stream into shorts, post or schedule to social networks, or transcribe audio and video. Reply in the user's language. Before anything that spends credits or publishes, read the price (quote_generation for generations) and wait for the user's yes.";

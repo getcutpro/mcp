@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.6.1 (2026-12-16)
+
+- The README tool reference is regrouped by task (account, clipping, live clipping, editing, posting, transcription, AI characters, generate with AI). Tool descriptions are clearer, for example which video quality a request fetches and what a quote prices.
+- If `SENTRY_DSN` is set, the server now reports errors and console error logs to Sentry. It is off by default and the SDK is not loaded without it, but `@sentry/node` is now a dependency.
+
 ## 3.6.0 (2026-12-07)
 
 - The CutPro server no longer offers plan or credit pack purchase links to Muse, the Meta agent platform, so list_credit_offers and the sales guidance are not provided on that connection, as is already the case for ChatGPT and Codex.

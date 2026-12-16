@@ -1,6 +1,6 @@
 {
 	"name": "@cutpro/mcp",
-	"version": "3.6.0",
+	"version": "3.6.1",
 	"mcpName": "io.github.getcutpro/cutpro",
 	"description": "CutPro MCP server: create images, videos, music, voices, sound effects, talking avatars and 3D with any AI model, AI characters, AI video clips, social scheduling and transcription",
 	"author": "Lucas Toledo",
@@ -71,6 +71,7 @@
 		"@modelcontextprotocol/node": "^2.1.2",
 		"@modelcontextprotocol/server": "^2.4.0",
 		"@modelcontextprotocol/server-legacy": "^2.4.0",
+		"@sentry/node": "11.27.0",
 		"express": "^5.3.0",
 		"ioredis": "^6.0.0",
 		"zod": "^4.6.7"
