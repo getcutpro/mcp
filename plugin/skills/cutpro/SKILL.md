@@ -1,6 +1,6 @@
 ---
 name: cutpro
-description: Create anything with AI through CutPro, in any language: images, videos, voice-overs, songs, soundtracks, sound effects, talking avatars and 3D models with any top model (Veo, Kling, Seedance, Wan, Nano Banana, GPT Image, Suno, ElevenLabs, MiniMax, Rodin), plus upscaling, background removal and editing of images and videos; consistent AI characters swapped into any video; clips of long videos and live streams; scheduled posts; and transcription. Use when the user wants to make, animate, edit, upscale or restyle an image or a video, an ad, a product photo, a UGC video, a thumbnail, a song, a jingle, a sound effect, a voice-over or narration, a talking avatar, a 3D asset, or an AI person; clip a YouTube, Twitch, Kick, TikTok or podcast video into shorts; follow a channel's lives; render, download or post to TikTok, Instagram, YouTube, Facebook, Threads, LinkedIn, Pinterest or Bluesky; connect a social account; or turn audio and video into captions (SRT, VTT, text).
+description: Create anything with AI through CutPro, in any language: images, videos, voice-overs, songs, soundtracks, sound effects, talking avatars and 3D models with any top model (Veo, Kling, Seedance, Wan, Nano Banana, GPT Image, Suno, ElevenLabs, MiniMax, Rodin), plus upscaling, background removal and editing of images and videos; consistent AI characters swapped into any video; clips of long videos and live streams; scheduled posts; analytics of every post and account; and transcription. Use when the user wants to make, animate, edit, upscale or restyle an image or a video, an ad, a product photo, a UGC video, a thumbnail, a song, a jingle, a sound effect, a voice-over or narration, a talking avatar, a 3D asset, or an AI person; clip a YouTube, Twitch, Kick, TikTok or podcast video into shorts; follow a channel's lives; render, download or post to TikTok, Instagram, YouTube, Facebook, Threads, LinkedIn, Pinterest or Bluesky; connect a social account; see how posts and accounts perform, or why a post did badly; or turn audio and video into captions (SRT, VTT, text).
 license: MIT
 ---
 
@@ -63,6 +63,15 @@ Anything with an `edit_id` can be posted: a rendered clip, a broadcast clip, a g
 3. `create_post` with the `edit_id`s and the chosen `connection_id`s, and per-network `metadata` (title, caption). Pass `scheduled_at` (ISO 8601, in the future, in the user's time zone converted to UTC) to schedule it; leave it out to publish now. Publishing is public and cannot be taken back, so confirm the caption, the accounts and the time first.
 4. `list_posts` shows what is scheduled and what went out. `update_post` changes the items still waiting, `reschedule_post_items` moves some of them, and `cancel_post` cancels it before it goes out.
 5. Poll `get_post`. A failed item is retried with `retry_post_item` without touching the ones already published.
+
+## See how posts and accounts perform
+
+Covers every post of the connected accounts on every network (videos, photos, carousels, stories and text posts), the ones made through CutPro and the ones published on the network directly, plus the audience of every account, Twitch and Kick channels included.
+
+1. `list_post_analytics` lists the posts with their current numbers, sorted by any metric (`sort=views`, `sort=shares`), filtered by account, network, `format`, origin or publish date. A post made through CutPro has the post item's `id` from `get_post`; `external_id` finds a post by the network's own ID.
+2. `get_post_analytics` adds a video's watch time, retention and traffic sources, and `growth`, the totals hour by hour in the first two days and day by day after. To judge one post, compare it with the account's `typical` from `get_account_analytics`: a post far below the median views of its account did badly, one near it is normal.
+3. `get_analytics_summary` sums what the accounts gained in a period next to the period before, with the posts that grew the most. `get_analytics_breakdown` groups posts by weekday, hour, network, format or video length, to say what works.
+4. A metric left out was not reported by the network, never zero: each network has its own set (TikTok gives no reach or saves, Instagram no story numbers, Telegram, Discord and Slack none). Say so instead of guessing. `collected_at` says how fresh the numbers are; `refresh_post_analytics` and `refresh_account_analytics` read them again when the user needs them newer (once every 15 minutes).
 
 ## Transcribe
 

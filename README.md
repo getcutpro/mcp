@@ -108,7 +108,7 @@ One tool per [CutPro API](https://cut.pro/docs/reference) endpoint, built from t
 
 <!-- tools:start -->
 
-135 tools and 10 prompts, generated from the live API spec and the server.
+143 tools and 10 prompts, generated from the live API spec and the server.
 
 Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `sensitive write` spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.
 
@@ -269,6 +269,19 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `publish_post`             | Publish a post           | sensitive write |                            |
 | `retry_post_item`          | Retry an item            | sensitive write |                            |
 | `delete_post_item`         | Delete a post item       | sensitive write |                            |
+
+#### Analytics
+
+| Tool                        | What it does              | Access | Notes |
+| --------------------------- | ------------------------- | ------ | ----- |
+| `list_post_analytics`       | List post analytics       | read   |       |
+| `get_post_analytics`        | Get post analytics        | read   |       |
+| `refresh_post_analytics`    | Refresh post analytics    | read   |       |
+| `list_account_analytics`    | List account analytics    | read   |       |
+| `get_account_analytics`     | Get account analytics     | read   |       |
+| `refresh_account_analytics` | Refresh account analytics | read   |       |
+| `get_analytics_summary`     | Get analytics summary     | read   |       |
+| `get_analytics_breakdown`   | Get analytics breakdown   | read   |       |
 
 #### Transcriptions
 

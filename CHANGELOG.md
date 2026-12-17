@@ -2,6 +2,13 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.7.0 (2026-12-17)
+
+- Adds post and account analytics to the CutPro skill. It now covers every post on the connected accounts, whether made through CutPro or published directly on the network, plus account audiences, including Twitch and Kick channels.
+- The skill now tells the assistant how to judge a post. It compares the post's numbers with the account's typical numbers, and it treats a metric the network did not report as missing, never zero.
+- You can now ask how posts and accounts perform or why a post did badly. The skill covers sorting and filtering posts, growth over time, period summaries, and breakdowns by weekday, hour, network, format or video length.
+- Read-only connections can now look at analytics too.
+
 ## 3.6.1 (2026-12-16)
 
 - The README tool reference is regrouped by task (account, clipping, live clipping, editing, posting, transcription, AI characters, generate with AI). Tool descriptions are clearer, for example which video quality a request fetches and what a quote prices.
