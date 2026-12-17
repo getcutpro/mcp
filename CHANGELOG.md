@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.8.0 (2026-12-17)
+
+- Story analytics are no longer described as missing for Instagram. The cutpro skill now says a story stops counting once it expires after 24 hours.
+- The `list_post_analytics` and `get_post_analytics` guidance now tells assistants to explain that story numbers end at expiry, so they don't guess.
+
 ## 3.7.0 (2026-12-17)
 
 - Adds post and account analytics to the CutPro skill. It now covers every post on the connected accounts, whether made through CutPro or published directly on the network, plus account audiences, including Twitch and Kick channels.
