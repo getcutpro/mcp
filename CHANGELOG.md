@@ -2,6 +2,10 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.3 (2026-12-21)
+
+- ChatGPT and Muse clients now also get the `edit_sequence` and `edit_quickstart` tools, which were previously hidden from them.
+
 ## 3.11.2 (2026-12-21)
 
 - ChatGPT and Muse sessions no longer include the `edit_sequence` and `edit_quickstart` tools, which rely on a command language instead of exposing one tool per operation.

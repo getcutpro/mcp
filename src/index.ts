@@ -659,8 +659,6 @@ const ALL = new Set(["all"]);
 const ONE_TOOL_PER_OPERATION = /^(?:ChatGPT|Muse)\b/;
 // These load only tool names and search the schemas themselves, so the full list costs them little and keeps a permission per tool.
 const DEFERS_TOOLS = /^(?:claude[ -]code|cursor)/i;
-// These take a command language or document one, which the one-tool-per-operation clients count as operations hidden behind a single tool.
-const COMMAND_TOOLS = new Set(["edit_sequence", "edit_quickstart"]);
 
 // Without a choice, a session lists the core tools; "all" lists every one, as before toolsets existed.
 function toolsetsFor(client: string, chosen: string | null): Set<string> {
@@ -692,14 +690,8 @@ function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName,
 		const catalog = await loadCatalog();
 		const client = currentClient();
 		const generates = generatesFor(client);
-		const perOperation = ONE_TOOL_PER_OPERATION.test(client);
 		const endpoints = [...catalog.endpoints.values()].filter(
-			(endpoint) =>
-				(localFiles || !endpoint.localFiles) &&
-				(commerce || !endpoint.commerce) &&
-				(!readOnly || laneOf(endpoint) === "read") &&
-				(generates || !GENERATIVE_TOOLSETS.has(endpoint.toolset)) &&
-				!(perOperation && COMMAND_TOOLS.has(endpoint.tool.name)),
+			(endpoint) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || laneOf(endpoint) === "read") && (generates || !GENERATIVE_TOOLSETS.has(endpoint.toolset)),
 		);
 		const listed = toolsetsFor(client, toolsets);
 		const isListed = (endpoint: Endpoint) => listed.has("all") || (listed.has("core") && endpoint.core) || listed.has(toolsetStem(endpoint.toolset));
