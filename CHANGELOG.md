@@ -2,6 +2,16 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.0 (2026-12-21)
+
+- Claude apps (such as Claude, Claude Code and Cowork) no longer get the generation, model or AI character tools, or the prompts built on them, to follow the Anthropic Software Directory Policy; other clients keep them.
+- The Claude plugin now covers clipping, editing, rendering, posting, analytics and transcription, with a new editing section in its skill.
+
+## 3.11.0 (2026-12-21)
+
+- Claude apps (Claude, Claude Code, Cowork) no longer get the generation, model and AI character tools, nor the prompts built on them, to follow the Anthropic Software Directory Policy. Every other client keeps them.
+- The Claude plugin now covers clipping, editing, rendering, posting, analytics and transcription, with a new editing section in its skill.
+
 ## 3.10.1 (2026-12-21)
 
 - The hosted MCP server now reports tracing spans for tool calls, prompt reads and resource reads, so its operators can monitor them.

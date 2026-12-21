@@ -1,6 +1,6 @@
 {
 	"name": "cutpro",
-	"description": "CutPro for Claude: turn long videos and live streams into captioned short clips, edit and render them, transcribe audio and video, and schedule posts to TikTok, Instagram, YouTube and every other social network, all from Claude. Add AI-made thumbnails, B-roll, voice-overs, soundtracks and characters to your clips, with the price shown before anything is spent. In any language.",
+	"description": "CutPro for Claude: turn long videos and live streams into captioned short clips, edit and render them, transcribe audio and video, and schedule posts to TikTok, Instagram, YouTube and every other social network, all from Claude. See how every post and account performs, with the price shown before anything is spent. In any language.",
 	"owner": {
 		"name": "CutPro",
 		"url": "https://cut.pro"
@@ -9,7 +9,7 @@
 		{
 			"name": "cutpro",
 			"source": "./plugin",
-			"description": "Turn long videos and live streams into captioned short clips, edit and render them, transcribe audio and video, and schedule posts to TikTok, Instagram, YouTube and every other social network, all from Claude. Add AI-made thumbnails, B-roll, voice-overs, soundtracks and characters to your clips, with the price shown before anything is spent. In any language."
+			"description": "Turn long videos and live streams into captioned short clips, edit and render them, transcribe audio and video, and schedule posts to TikTok, Instagram, YouTube and every other social network, all from Claude. See how every post and account performs, with the price shown before anything is spent. In any language."
 		}
 	]
 }

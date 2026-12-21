@@ -1,39 +1,18 @@
 ---
 name: cutpro
-description: Create anything with AI through CutPro, in any language: images, videos, voice-overs, songs, soundtracks, sound effects, talking avatars and 3D models with any top model (Veo, Kling, Seedance, Wan, Nano Banana, GPT Image, Suno, ElevenLabs, MiniMax, Rodin), plus upscaling, background removal and editing of images and videos; consistent AI characters swapped into any video; clips of long videos and live streams; scheduled posts; analytics of every post and account; and transcription. Use when the user wants to make, animate, edit, upscale or restyle an image or a video, an ad, a product photo, a UGC video, a thumbnail, a song, a jingle, a sound effect, a voice-over or narration, a talking avatar, a 3D asset, or an AI person; clip a YouTube, Twitch, Kick, TikTok or podcast video into shorts; follow a channel's lives; render, download or post to TikTok, Instagram, YouTube, Facebook, Threads, LinkedIn, Pinterest or Bluesky; connect a social account; see how posts and accounts perform, or why a post did badly; or turn audio and video into captions (SRT, VTT, text).
+description: Clip long videos and live streams into captioned shorts with CutPro, edit and render them, schedule posts, read the analytics of every post and account, and transcribe audio and video, in any language. Use when the user wants to clip a YouTube, Twitch, Kick, TikTok or podcast video into shorts; follow a channel's lives; add captions, translate them, cut silences, reframe or apply a template to a clip; render, download or post to TikTok, Instagram, YouTube, Facebook, Threads, LinkedIn, Pinterest or Bluesky; connect a social account; see how posts and accounts perform, or why a post did badly; or turn audio and video into captions (SRT, VTT, text).
 license: MIT
 ---
 
 # CutPro
 
-Every CutPro tool maps to one endpoint of the CutPro API and answers with the API's own JSON. In clients that show MCP Apps, generations, AI characters, clips and renders open in a CutPro player that follows the job until it is ready, so there is no need to poll or paste links when the player is on screen. Errors come back as `{ "code": "...", "extra": { ... } }`: switch on `code`, never on wording. Talk to the user in their language.
+Every CutPro tool maps to one endpoint of the CutPro API and answers with the API's own JSON. In clients that show MCP Apps, clips and renders open in a CutPro player that follows the job until it is ready, so there is no need to poll or paste links when the player is on screen. Errors come back as `{ "code": "...", "extra": { ... } }`: switch on `code`, never on wording. Talk to the user in their language.
 
 Some clients list only the most used tools. When a tool named in this guide is not in your list, `search_tools` with its name gives its arguments and the call tool that runs it (`call_read_tool`, `call_write_tool`, `call_destructive_tool` or `call_sensitive_tool`); pass the tool's name as `tool` and its arguments as `arguments`.
 
 ## Spend and publish only after the user agrees
 
-Tools that spend credits or publish (`create_generation`, `create_persona`, `regenerate_persona`, `create_persona_video`, `create_submission`, `retry_submission`, `create_transcription`, `import_transcription`, `create_monitor`, `start_monitor`, `write_post_description`, `create_post`, `publish_post`, `retry_post_item`) are marked destructive. Before calling one, say what it will do and what it costs, and wait for a yes. The price is always free to read first: `quote_generation` for anything generated, `get_persona_catalog` and `quote_persona_swap` for AI characters, `analyze_video` for clipping. When the price is above the balance (`get_balance`), say so before the user agrees, not after.
-
-## Generate anything with any model
-
-1. Pick the model. `list_featured_models` lists a handful of strong models of every kind; `list_models` is the full catalog, narrowed with `kind` (`image`, `video`, `speech`, `music`, `audio`, `avatar`, `model3d`, `tool`, `videoedit`) and `q`. When the user names a model ("with Veo", "use Suno"), match it by `name` or `id`. For an image, a video or a voice with no model named, `presets` (`fast`, `balanced`, `best`) picks one: send `kind` and `preset` instead of `model`.
-2. Build the request. The shared fields are `prompt`, `seconds`, `aspect_ratio` (`9:16` for TikTok, Reels and Shorts), `voice`, `seed`, and the files: `image_ids` or `image_urls`, `audio_ids` or `audio_urls`, `video_id`. A model's own fields (a song's lyrics or instrumental switch, a 3D model's texture, an image's quality) go in `options`, named as in its `parameters`.
-3. `quote_generation` with that request gives the exact total in credits and the `warnings` (fields the model does not take). `INPUT_INVALID` lists in `extra.missing` the required fields still to send in `options`. Tell the user the model, what will be made and the total, and wait for a yes.
-4. `create_generation` with the same request, `credits` set to that total and `wait: 60`. `PRICE_CHANGED` charges nothing and brings the new total in `extra.credits`: tell the user and ask again.
-5. While `status` is `processing`, call `get_generation` with `wait: 60`. A failed generation gives its credits back on its own. A ready video has an `edit_id` once opened (`open_generation_edit`), so it can be posted or scheduled (see Publish and schedule).
-6. Show the result. `outputs` lists every file with its `kind` (`image`, `video`, `audio`, `file`) and `url`; a 3D model or an archive is a `file`. A model that writes answers `text`. `download_generation` gives the full-quality file, but once taken the credits can no longer be asked back, so only call it when the user wants the file.
-
-Results chain: a ready image's `output.image_id` animates into a video (`kind: "video"`, `mode: "image"`), a voice's `output.audio_id` makes a talking avatar speak, and a video's `output.video_id` can be upscaled or edited (`mode: "edit"`). Pictures, videos and sounds from the user's disk go up with `upload_generation_media` (local server only); public links go straight in `image_urls` and `audio_urls`. Check `refuses`: some models turn down real faces, minors or public figures.
-
-## AI characters
-
-An AI character (a persona in the API) is a realistic AI person that stays the same across photos and videos, for UGC, ads and faceless channels.
-
-1. `get_persona_catalog` has every trait, the defaults and the prices. `list_persona_presets` offers ready-made characters, and `create_persona_from_preset` starts from one.
-2. `create_persona` with the traits the user describes (`chips`). A persona of the user's own face needs `upload_persona_face` first (local server only, and only their own face, as an adult).
-3. Poll `get_persona` until the photo is ready and show it. `regenerate_persona` makes a new photo or applies a one-line edit (`note`); every photo is kept in `versions`.
-4. `save_persona` keeps it, with a name.
-5. To put the persona in a video, the video has to be in the library: `create_persona_source_upload` and `complete_persona_source_upload` (local server only), or a `media_id` already there. `quote_persona_swap` gives the price, and `create_persona_video` with that price replaces the main person while the scene, camera, motion and sound stay. Poll `get_persona_video` until `download_url` is set.
+Tools that spend credits or publish (`create_submission`, `retry_submission`, `create_transcription`, `import_transcription`, `create_monitor`, `start_monitor`, `write_post_description`, `create_post`, `publish_post`, `retry_post_item`) are marked destructive. Before calling one, say what it will do and what it costs, and wait for a yes. The price is always free to read first: `analyze_video` for clipping, and a paid editing job answers `quote` before it runs. When the price is above the balance (`get_balance`), say so before the user agrees, not after.
 
 ## Clip a video
 
@@ -47,6 +26,14 @@ A failed submission runs again with `retry_submission`, with the same settings.
 
 A clip can be reworked without clipping again, all free: `suggest_clip_titles` then `rename_clip` for a new title, `duplicate_clip` for a second version, `create_next_part` for the part right after it (its `edit_id` renders with `create_render`), and `rate_clip` to tell the AI what was good or bad.
 
+## Edit a clip
+
+Every clip has an `edit_id`, and editing it changes what `render_clip` and `create_render` make.
+
+1. `edit_quickstart` is the editing manual: read it once before the first edit of the session.
+2. `start_edit_job` runs one job on the whole sequence: `captions` from speech, `translation` of the captions, `silences` cut, auto `reframe` or a `template`. A job that costs credits first answers `quote` with the price: tell the user, wait for a yes, then call it again with that `credits`. Follow it with `get_edit_job`, then call `start_edit_job` again to apply the result at no new cost.
+3. `edit_sequence` runs edit commands in order, all or nothing. `search_edit_library` finds stock music, sound effects, images, fonts and ready-made scenes for its add commands. `preview_edit` shows how it looks, and `list_edit_versions` with `restore_edit_version` takes a change back.
+
 ## Follow a channel's lives
 
 1. `create_monitor` with the channel URL and `type: "live"`. Without the URL, `search_channels` finds the channel by name and `discover_lives` lists who is live now, with what a batch costs; pass their `creator_id` instead. CutPro clips each broadcast while it airs, a batch every 10 minutes, charged per batch that produced clips.
@@ -58,7 +45,7 @@ A `type: "video"` monitor clips each new upload instead, and those clips arrive 
 
 ## Publish and schedule
 
-Anything with an `edit_id` can be posted: a rendered clip, a broadcast clip, a generated video or a persona video.
+Anything with an `edit_id` can be posted: a rendered clip or a broadcast clip.
 
 1. `list_connections` shows the social accounts connected to the workspace. When the account the user wants is missing, call `get_connection_link` with that network and give the user the link: it opens that network's sign-in and connects the account to this workspace in one click, with no cut.pro sign-in. Then call `list_connections` again and carry on: the user never has to start over.
 2. Before posting, `write_post_description` writes the caption for each network from the clip (it usually costs 0 or 1 credit, so mention it), `get_post_usage` says how many posts each account still takes today, and `get_best_post_time` suggests when to post.
@@ -86,7 +73,6 @@ Turns the speech of any video or audio into timed captions, with optional speake
 ## When something fails
 
 - `INSUFFICIENT_CREDITS`: tell the user the job needs `extra.credits_needed` credits and hand over `extra.top_up_url`, the cut.pro page for this workspace.
-- `TOO_MANY_RUNNING`: the workspace already has the most generations running at once. Wait for one to finish.
 - `RATE_LIMIT_EXCEEDED`: wait `extra.retry_after` seconds before calling again.
 - `409` codes such as `VIDEO_ALREADY_PROCESSING` or `RENDER_ALREADY_IN_PROGRESS`: the work is already running, so poll it instead of starting it again.
 - `410` codes such as `SUBMISSION_EXPIRED` or `RECORDING_EXPIRED`: the material is gone. Offer to submit the video again; an existing `edit_id` still renders with `create_render`.

@@ -43,10 +43,11 @@ if (sentry) {
 	});
 }
 const SERVER_DESCRIPTION = "Create images, videos, music, voices, sound effects and 3D with any AI model, plus AI video clips.";
-const SERVER_INSTRUCTIONS =
-	"Use CutPro whenever the user, in any language, wants to create or edit an image, a video, an ad, a product photo, a thumbnail, a song, a soundtrack, a sound effect, a voice-over, a talking avatar, a 3D model or an AI character, clip a long video or a live stream into shorts, post or schedule to social networks, see how their posts and accounts perform, or transcribe audio and video. Reply in the user's language. Before judging a post's performance, read its analytics and compare it with its account's typical numbers; a metric left out was not reported by the network, never zero. Before anything that spends credits or publishes, read the price (quote_generation for generations) and wait for the user's yes.";
-const DISCOVERY_INSTRUCTIONS =
-	"Only the most used tools are listed: search_tools finds every other one (editing, AI characters, live monitors, analytics, posting, transcription and more) with its arguments, and names the call tool that runs it.";
+const CLIPS_DESCRIPTION = "AI video clips of long videos and live streams, editing, social scheduling, post analytics and transcription.";
+const serverInstructions = (generates: boolean) =>
+	`Use CutPro whenever the user, in any language, wants to ${generates ? "create or edit an image, a video, an ad, a product photo, a thumbnail, a song, a soundtrack, a sound effect, a voice-over, a talking avatar, a 3D model or an AI character, " : "edit their videos, "}clip a long video or a live stream into shorts, post or schedule to social networks, see how their posts and accounts perform, or transcribe audio and video. Reply in the user's language. Before judging a post's performance, read its analytics and compare it with its account's typical numbers; a metric left out was not reported by the network, never zero. Before anything that spends credits or publishes, read the price${generates ? " (quote_generation for generations)" : ""} and wait for the user's yes.`;
+const discoveryInstructions = (generates: boolean) =>
+	`Only the most used tools are listed: search_tools finds every other one (editing, ${generates ? "AI characters, " : ""}live monitors, analytics, posting, transcription and more) with its arguments, and names the call tool that runs it.`;
 const READ_ONLY_INSTRUCTIONS =
 	"This connection is read-only: it can look at the user's CutPro library, balance, posts and analytics, but cannot create, edit, delete, post or spend credits. When the user asks for any of that, tell them to reconnect CutPro with full access.";
 const SALES_INSTRUCTIONS =
@@ -55,6 +56,10 @@ const SALES_INSTRUCTIONS =
 const NO_SALES_CLIENT = /^(?:ChatGPT|Codex|Muse)\b/;
 // A token issued before clients were recorded has no name, and stays out of sales until its next refresh within the hour.
 const sellsTo = (clientName: string) => clientName !== "" && !NO_SALES_CLIENT.test(clientName);
+// Anthropic's directory policy bars AI-generated media, music and swapping who appears in a video, so Claude apps never get these toolsets.
+const ANTHROPIC_CLIENT = /^claude\b/i;
+const GENERATIVE_TOOLSETS = new Set(["generations", "models", "personas"]);
+const generatesFor = (clientName: string) => !ANTHROPIC_CLIENT.test(clientName);
 const SERVER_WEBSITE = "https://cut.pro/docs/mcp";
 // Hosted on cut.pro so every client, local or remote, shows the same logo without the server serving files.
 const SERVER_ICONS = [
@@ -522,12 +527,20 @@ async function writeReadme(path: string): Promise<void> {
 	writeFileSync(path, readme.slice(0, begin) + block + readme.slice(finish + README_END.length));
 }
 
-type PromptRecipe = { name: string; title: string; description: string; arguments: { name: string; description: string; required: boolean }[]; text: (args: Record<string, string>) => string };
+type PromptRecipe = {
+	name: string;
+	title: string;
+	description: string;
+	arguments: { name: string; description: string; required: boolean }[];
+	text: (args: Record<string, string>) => string;
+	generates?: true;
+};
 
 // Ready-made requests that clients offer as shortcuts (the "/" menu in Claude), for people who do not know what to ask yet.
 const PROMPTS: PromptRecipe[] = [
 	{
 		name: "generate_video",
+		generates: true,
 		title: "Generate a video with AI",
 		description: "Turn an idea into a video with Veo, Kling, Seedance, Wan or any other model.",
 		arguments: [
@@ -539,6 +552,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "product_ad",
+		generates: true,
 		title: "Ad for a product",
 		description: "An ad image of your product, animated into a vertical video ready to post.",
 		arguments: [{ name: "product", description: "The product, described in a few words", required: true }],
@@ -547,6 +561,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "make_music",
+		generates: true,
 		title: "Make a song or a soundtrack",
 		description: "A song with lyrics, or an instrumental for a video, with Suno, Eleven Music, MiniMax and more.",
 		arguments: [
@@ -558,6 +573,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "voiceover",
+		generates: true,
 		title: "Voice-over for a video",
 		description: "A natural voice reading your script, in any language, ready to put in a video.",
 		arguments: [{ name: "script", description: "The text to read", required: true }],
@@ -566,6 +582,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "talking_avatar",
+		generates: true,
 		title: "Make a photo talk",
 		description: "A person in a photo speaking your script with a natural voice, in any language.",
 		arguments: [
@@ -577,6 +594,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "edit_image",
+		generates: true,
 		title: "Edit, upscale or clean up an image",
 		description: "Upscale, remove the background, erase objects or change anything in a photo.",
 		arguments: [
@@ -588,6 +606,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "make_3d",
+		generates: true,
 		title: "Turn an image or an idea into a 3D model",
 		description: "A 3D model (GLB) from a photo or a description, for games, AR or product pages.",
 		arguments: [{ name: "subject", description: "What the model is, or a link to a photo of it", required: true }],
@@ -596,6 +615,7 @@ const PROMPTS: PromptRecipe[] = [
 	},
 	{
 		name: "create_persona",
+		generates: true,
 		title: "Create an AI character",
 		description: "A realistic person that stays the same in every photo and video.",
 		arguments: [{ name: "description", description: "Who the character is: age, look, style", required: true }],
@@ -664,20 +684,27 @@ type ServerOptions = { localFiles: boolean; commerce: boolean; toolsets: string 
 // A remote client has no filesystem to upload from, so it never sees the routes that need one.
 function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName, readOnly = false, notice = null }: ServerOptions): Server {
 	const api = createApi(creds);
+	// A local client names itself only in the handshake, which comes after the server is built.
+	const currentClient = () => clientName ?? server.getClientVersion()?.name ?? "";
 	const available = async () => {
 		const catalog = await loadCatalog();
-		const endpoints = [...catalog.endpoints.values()].filter((endpoint) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || laneOf(endpoint) === "read"));
-		// A local client names itself only in the handshake, which comes after the server is built.
-		const client = clientName ?? server.getClientVersion()?.name ?? "";
+		const client = currentClient();
+		const generates = generatesFor(client);
+		const endpoints = [...catalog.endpoints.values()].filter(
+			(endpoint) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || laneOf(endpoint) === "read") && (generates || !GENERATIVE_TOOLSETS.has(endpoint.toolset)),
+		);
 		const listed = toolsetsFor(client, toolsets);
 		const isListed = (endpoint: Endpoint) => listed.has("all") || (listed.has("core") && endpoint.core) || listed.has(toolsetStem(endpoint.toolset));
 		return { client, endpoints, isListed, toolsets: catalog.toolsets.filter((toolset) => endpoints.some((endpoint) => endpoint.toolset === toolset.id)) };
 	};
 	// A local client is only known after the handshake, so it gets the note unless it asked for every tool.
 	const listsAll = toolsetsFor(clientName ?? "", toolsets).has("all");
-	const instructions = [SERVER_INSTRUCTIONS, listsAll ? null : DISCOVERY_INSTRUCTIONS, readOnly ? READ_ONLY_INSTRUCTIONS : null, commerce ? SALES_INSTRUCTIONS : null].filter(Boolean).join(" ");
+	const generates = generatesFor(clientName ?? "");
+	const instructions = [serverInstructions(generates), listsAll ? null : discoveryInstructions(generates), readOnly ? READ_ONLY_INSTRUCTIONS : null, commerce ? SALES_INSTRUCTIONS : null]
+		.filter(Boolean)
+		.join(" ");
 	const server = new Server(
-		{ name: "cutpro", title: "CutPro", version: SERVER_VERSION, description: SERVER_DESCRIPTION, websiteUrl: SERVER_WEBSITE, icons: SERVER_ICONS },
+		{ name: "cutpro", title: "CutPro", version: SERVER_VERSION, description: generates ? SERVER_DESCRIPTION : CLIPS_DESCRIPTION, websiteUrl: SERVER_WEBSITE, icons: SERVER_ICONS },
 		{
 			capabilities: { tools: {}, resources: {}, prompts: {}, extensions: { [UI_EXTENSION]: {} } },
 			instructions: notice ? `${notice}\n\n${instructions}` : instructions,
@@ -699,7 +726,9 @@ function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName,
 				uri: WIDGET_URI,
 				name: "cutpro_media",
 				title: "CutPro media",
-				description: "Plays generated images, videos, voices and music, hands over 3D models, shows AI characters, clips and renders, and follows them until they are ready.",
+				description: generatesFor(currentClient())
+					? "Plays generated images, videos, voices and music, hands over 3D models, shows AI characters, clips and renders, and follows them until they are ready."
+					: "Plays clips and renders, and follows them until they are ready.",
 				mimeType: WIDGET_MIME,
 				_meta: { ui: WIDGET_UI },
 			},
@@ -708,11 +737,13 @@ function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName,
 
 	server.setRequestHandler("resources/templates/list", async () => ({ resourceTemplates: [] }));
 
-	server.setRequestHandler("prompts/list", async () => ({ prompts: PROMPTS.map(({ name, title, description, arguments: args }) => ({ name, title, description, arguments: args })) }));
+	const prompts = () => PROMPTS.filter((prompt) => !prompt.generates || generatesFor(currentClient()));
+
+	server.setRequestHandler("prompts/list", async () => ({ prompts: prompts().map(({ name, title, description, arguments: args }) => ({ name, title, description, arguments: args })) }));
 
 	server.setRequestHandler("prompts/get", (request) =>
 		mcpTraced("prompts/get", request.params.name, { "gen_ai.prompt.name": request.params.name, "mcp.prompt.name": request.params.name }, async () => {
-			const prompt = PROMPTS.find((candidate) => candidate.name === request.params.name);
+			const prompt = prompts().find((candidate) => candidate.name === request.params.name);
 			if (!prompt) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown prompt: ${request.params.name}`);
 			const args = request.params.arguments ?? {};
 			const missing = prompt.arguments.find((argument) => argument.required && !args[argument.name]);
