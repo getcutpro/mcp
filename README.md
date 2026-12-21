@@ -175,7 +175,7 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `list_videos`                     | List videos                 | read        | listed by default |
 | `delete_video`                    | Delete a video              | destructive |                   |
 | `get_video`                       | Get a video                 | read        |                   |
-| `download_video_subtitles`        | Download the transcript     | read        |                   |
+| `download_video_subtitles`        | Download a video transcript | read        |                   |
 | `request_video_quality`           | Request higher quality      | sensitive   |                   |
 | `get_video_quality`               | Get quality status          | read        |                   |
 
@@ -192,44 +192,44 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Clips (`clips`)
 
-| Tool                      | What it does          | Access      | Notes                                      |
-| ------------------------- | --------------------- | ----------- | ------------------------------------------ |
-| `apply_template`          | Apply a template      | destructive |                                            |
-| `get_template_job`        | Get template progress | read        |                                            |
-| `list_clips`              | List clips            | read        | listed by default, opens the CutPro player |
-| `delete_clip`             | Delete a clip         | destructive |                                            |
-| `download_clip_subtitles` | Download captions     | read        |                                            |
-| `list_clip_ids`           | List clip IDs         | read        |                                            |
-| `duplicate_clip`          | Duplicate a clip      | write       |                                            |
-| `rate_clip`               | Rate a clip           | write       |                                            |
-| `suggest_clip_titles`     | Suggest titles        | write       |                                            |
-| `rename_clip`             | Rename a clip         | destructive |                                            |
-| `get_next_part`           | Check the next part   | read        |                                            |
-| `create_next_part`        | Create the next part  | write       |                                            |
-| `render_clip`             | Render a clip         | write       | listed by default, opens the CutPro player |
+| Tool                      | What it does               | Access      | Notes                                      |
+| ------------------------- | -------------------------- | ----------- | ------------------------------------------ |
+| `apply_template`          | Apply a template to clips  | destructive |                                            |
+| `get_template_job`        | Get clip template progress | read        |                                            |
+| `list_clips`              | List clips                 | read        | listed by default, opens the CutPro player |
+| `delete_clip`             | Delete a clip              | destructive |                                            |
+| `download_clip_subtitles` | Download captions          | read        |                                            |
+| `list_clip_ids`           | List clip IDs              | read        |                                            |
+| `duplicate_clip`          | Duplicate a clip           | write       |                                            |
+| `rate_clip`               | Rate a clip                | write       |                                            |
+| `suggest_clip_titles`     | Suggest titles             | write       |                                            |
+| `rename_clip`             | Rename a clip              | destructive |                                            |
+| `get_next_part`           | Check the next part        | read        |                                            |
+| `create_next_part`        | Create the next part       | write       |                                            |
+| `render_clip`             | Render a clip              | write       | listed by default, opens the CutPro player |
 
 #### Monitors (`monitors`)
 
-| Tool                         | What it does            | Access      | Notes |
-| ---------------------------- | ----------------------- | ----------- | ----- |
-| `list_monitors`              | List monitors           | read        |       |
-| `create_monitor`             | Create a monitor        | sensitive   |       |
-| `search_channels`            | Search channels         | read        |       |
-| `discover_lives`             | Discover live channels  | read        |       |
-| `get_monitor`                | Get a monitor           | read        |       |
-| `update_monitor`             | Update a monitor        | sensitive   |       |
-| `delete_monitor`             | Delete a monitor        | destructive |       |
-| `start_monitor`              | Start monitoring        | sensitive   |       |
-| `stop_monitor`               | Stop monitoring         | sensitive   |       |
-| `list_broadcasts`            | List broadcasts         | read        |       |
-| `get_broadcast`              | Get a broadcast         | read        |       |
-| `list_broadcast_clip_ids`    | List broadcast clip IDs | read        |       |
-| `list_broadcast_clips`       | List broadcast clips    | read        |       |
-| `apply_broadcast_template`   | Apply a template        | destructive |       |
-| `get_broadcast_template_job` | Get template progress   | read        |       |
-| `delete_broadcast_clip`      | Delete a broadcast clip | destructive |       |
-| `delete_broadcast_clips`     | Delete broadcast clips  | destructive |       |
-| `render_broadcast_clip`      | Render a broadcast clip | write       |       |
+| Tool                         | What it does                        | Access      | Notes |
+| ---------------------------- | ----------------------------------- | ----------- | ----- |
+| `list_monitors`              | List monitors                       | read        |       |
+| `create_monitor`             | Create a monitor                    | sensitive   |       |
+| `search_channels`            | Search channels                     | read        |       |
+| `discover_lives`             | Discover live channels              | read        |       |
+| `get_monitor`                | Get a monitor                       | read        |       |
+| `update_monitor`             | Update a monitor                    | sensitive   |       |
+| `delete_monitor`             | Delete a monitor                    | destructive |       |
+| `start_monitor`              | Start monitoring                    | sensitive   |       |
+| `stop_monitor`               | Stop monitoring                     | sensitive   |       |
+| `list_broadcasts`            | List broadcasts                     | read        |       |
+| `get_broadcast`              | Get a broadcast                     | read        |       |
+| `list_broadcast_clip_ids`    | List broadcast clip IDs             | read        |       |
+| `list_broadcast_clips`       | List broadcast clips                | read        |       |
+| `apply_broadcast_template`   | Apply a template to broadcast clips | destructive |       |
+| `get_broadcast_template_job` | Get broadcast template progress     | read        |       |
+| `delete_broadcast_clip`      | Delete a broadcast clip             | destructive |       |
+| `delete_broadcast_clips`     | Delete broadcast clips              | destructive |       |
+| `render_broadcast_clip`      | Render a broadcast clip             | write       |       |
 
 #### Strategies (`strategies`)
 
@@ -267,7 +267,7 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `restore_edit_version` | Restore a version                 | destructive |                            |
 | `list_edit_comments`   | List a sequence's comments        | read        |                            |
 | `create_edit_comment`  | Comment on a sequence             | write       |                            |
-| `update_edit_comment`  | Edit, resolve or reopen a comment | write       |                            |
+| `update_edit_comment`  | Edit, resolve or reopen a comment | destructive |                            |
 | `delete_edit_comment`  | Delete a comment                  | destructive |                            |
 
 #### Renders (`renders`)
@@ -314,30 +314,30 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Analytics (`analytics`)
 
-| Tool                        | What it does              | Access | Notes |
-| --------------------------- | ------------------------- | ------ | ----- |
-| `list_post_analytics`       | List post analytics       | read   |       |
-| `get_post_analytics`        | Get post analytics        | read   |       |
-| `refresh_post_analytics`    | Refresh post analytics    | read   |       |
-| `list_account_analytics`    | List account analytics    | read   |       |
-| `get_account_analytics`     | Get account analytics     | read   |       |
-| `refresh_account_analytics` | Refresh account analytics | read   |       |
-| `get_analytics_summary`     | Get analytics summary     | read   |       |
-| `get_analytics_breakdown`   | Get analytics breakdown   | read   |       |
+| Tool                        | What it does              | Access    | Notes |
+| --------------------------- | ------------------------- | --------- | ----- |
+| `list_post_analytics`       | List post analytics       | read      |       |
+| `get_post_analytics`        | Get post analytics        | read      |       |
+| `refresh_post_analytics`    | Refresh post analytics    | sensitive |       |
+| `list_account_analytics`    | List account analytics    | read      |       |
+| `get_account_analytics`     | Get account analytics     | read      |       |
+| `refresh_account_analytics` | Refresh account analytics | sensitive |       |
+| `get_analytics_summary`     | Get analytics summary     | read      |       |
+| `get_analytics_breakdown`   | Get analytics breakdown   | read      |       |
 
 #### Transcriptions (`transcriptions`)
 
-| Tool                          | What it does            | Access      | Notes                      |
-| ----------------------------- | ----------------------- | ----------- | -------------------------- |
-| `create_transcription_upload` | Start an upload         | write       | local server only          |
-| `create_transcription`        | Create a transcription  | sensitive   | spends credits, asks first |
-| `list_transcriptions`         | List transcriptions     | read        |                            |
-| `import_transcription`        | Transcribe a link       | sensitive   |                            |
-| `get_transcription`           | Get a transcription     | read        |                            |
-| `delete_transcription`        | Delete a transcription  | destructive |                            |
-| `get_transcription_cues`      | Get the transcript      | read        |                            |
-| `update_transcription_cues`   | Update the transcript   | destructive |                            |
-| `download_transcription`      | Download the transcript | read        |                            |
+| Tool                          | What it does                  | Access      | Notes                      |
+| ----------------------------- | ----------------------------- | ----------- | -------------------------- |
+| `create_transcription_upload` | Start an upload               | write       | local server only          |
+| `create_transcription`        | Create a transcription        | sensitive   | spends credits, asks first |
+| `list_transcriptions`         | List transcriptions           | read        |                            |
+| `import_transcription`        | Transcribe a link             | sensitive   |                            |
+| `get_transcription`           | Get a transcription           | read        |                            |
+| `delete_transcription`        | Delete a transcription        | destructive |                            |
+| `get_transcription_cues`      | Get the transcript            | read        |                            |
+| `update_transcription_cues`   | Update the transcript         | destructive |                            |
+| `download_transcription`      | Download a transcription file | read        |                            |
 
 #### Personas (`personas`)
 

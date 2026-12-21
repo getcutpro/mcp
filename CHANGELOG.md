@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.4 (2026-12-21)
+
+- Every tool, including the search and call tools, now provides a readable title in its annotations.
+- The cache hints for the resource and prompt lists are now marked private instead of public.
+
 ## 3.11.3 (2026-12-21)
 
 - ChatGPT and Muse clients now also get the `edit_sequence` and `edit_quickstart` tools, which were previously hidden from them.

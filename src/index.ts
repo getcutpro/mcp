@@ -237,6 +237,7 @@ function toEndpoints(spec: z.infer<typeof SPEC>): Catalog {
 					// No outputSchema: it was two thirds of the list's tokens, and the model reads the JSON it gets back anyway.
 					...(operation["x-mcp"]?.ui ? { _meta: { ui: { resourceUri: WIDGET_URI } } } : {}),
 					annotations: {
+						title: operation.summary,
 						readOnlyHint: method === "get",
 						destructiveHint: OVERWRITING_METHODS.includes(method),
 						openWorldHint: false,
@@ -280,21 +281,21 @@ const LANE_TOOLS: Record<Lane, Tool> = {
 		title: "Run a CutPro tool that only reads",
 		description: "Runs a read-only CutPro tool found with search_tools. Changes nothing and spends nothing.",
 		inputSchema: LANE_SCHEMA,
-		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+		annotations: { title: "Run a CutPro tool that only reads", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
 	},
 	write: {
 		name: "call_write_tool",
 		title: "Run a CutPro tool that adds to the library",
 		description: "Runs a CutPro tool found with search_tools that creates or changes something in the user's own CutPro library, without deleting, spending credits or reaching outside CutPro.",
 		inputSchema: LANE_SCHEMA,
-		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+		annotations: { title: "Run a CutPro tool that adds to the library", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
 	},
 	destructive: {
 		name: "call_destructive_tool",
 		title: "Run a CutPro tool that deletes or overwrites",
 		description: "Runs a CutPro tool found with search_tools that deletes or overwrites something in the user's CutPro library. Say what will be lost and wait for the user's yes.",
 		inputSchema: LANE_SCHEMA,
-		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+		annotations: { title: "Run a CutPro tool that deletes or overwrites", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 		_meta: ASK_EVERY_TIME,
 	},
 	sensitive: {
@@ -303,7 +304,7 @@ const LANE_TOOLS: Record<Lane, Tool> = {
 		description:
 			"Runs a CutPro tool found with search_tools that spends credits, publishes to a social network, downloads a public video or follows a channel. Say what it does and costs, and wait for the user's yes.",
 		inputSchema: LANE_SCHEMA,
-		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+		annotations: { title: "Run a CutPro tool that spends credits or reaches outside CutPro", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		_meta: ASK_EVERY_TIME,
 	},
 };
@@ -326,7 +327,7 @@ function searchTool(toolsets: Toolset[]): Tool {
 				names: { type: "array", items: { type: "string" }, description: "Exact tool names to describe in full" },
 			},
 		},
-		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { title: "Find any CutPro tool and its arguments", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 	};
 }
 
@@ -648,8 +649,8 @@ const DECLINED: CallToolResult = { content: [{ type: "text", text: "The user did
 // The list follows the API spec and the connection's toolsets, so a client may keep it as long as the spec refresh.
 const CACHE_HINTS = {
 	"tools/list": { ttlMs: SPEC_TTL_MS, cacheScope: "private" },
-	"resources/list": { ttlMs: SPEC_TTL_MS, cacheScope: "public" },
-	"prompts/list": { ttlMs: SPEC_TTL_MS, cacheScope: "public" },
+	"resources/list": { ttlMs: SPEC_TTL_MS, cacheScope: "private" },
+	"prompts/list": { ttlMs: SPEC_TTL_MS, cacheScope: "private" },
 	"resources/read": { ttlMs: SPEC_TTL_MS, cacheScope: "public" },
 	"server/discover": { ttlMs: SPEC_TTL_MS, cacheScope: "private" },
 } as const;
