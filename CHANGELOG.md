@@ -2,6 +2,14 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.10.0 (2026-12-21)
+
+- By default, sessions now list only the 20 most used tools, plus `search_tools` and four call tools. `search_tools` finds any other tool with its arguments. The call tools are `call_read_tool`, `call_write_tool`, `call_destructive_tool` and `call_sensitive_tool`. This cuts the tool list from about 35 thousand tokens to about 6 thousand.
+- Each call tool asks for approval like the tools it runs, so allowing reads never allows a delete, a charge or a post. Tools are now classed as read, write, destructive or sensitive, so deletes and overwrites are separate from creating.
+- Choose which toolsets to list with `?toolsets=core,edits,posts` on the connector URL, or `CUTPRO_TOOLSETS` for the local server. `all` lists every tool.
+- ChatGPT and Meta Muse, Claude Code and Cursor still get every tool listed as before, with no setup.
+- 12 new tools, including editing tools (`edit_sequence`, `preview_edit`, `start_edit_job`) and edit version history. Tool results now carry no structured output except in the inline player, and long schemas are shorter.
+
 ## 3.9.0 (2026-12-21)
 
 - Tool calls that return an image now send it to the model as a real image instead of base64 text. This saves a large number of tokens and lets the model see the picture.

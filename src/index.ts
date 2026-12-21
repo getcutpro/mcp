@@ -45,6 +45,8 @@ if (process.env.SENTRY_DSN) {
 const SERVER_DESCRIPTION = "Create images, videos, music, voices, sound effects and 3D with any AI model, plus AI video clips.";
 const SERVER_INSTRUCTIONS =
 	"Use CutPro whenever the user, in any language, wants to create or edit an image, a video, an ad, a product photo, a thumbnail, a song, a soundtrack, a sound effect, a voice-over, a talking avatar, a 3D model or an AI character, clip a long video or a live stream into shorts, post or schedule to social networks, see how their posts and accounts perform, or transcribe audio and video. Reply in the user's language. Before judging a post's performance, read its analytics and compare it with its account's typical numbers; a metric left out was not reported by the network, never zero. Before anything that spends credits or publishes, read the price (quote_generation for generations) and wait for the user's yes.";
+const DISCOVERY_INSTRUCTIONS =
+	"Only the most used tools are listed: search_tools finds every other one (editing, AI characters, live monitors, analytics, posting, transcription and more) with its arguments, and names the call tool that runs it.";
 const READ_ONLY_INSTRUCTIONS =
 	"This connection is read-only: it can look at the user's CutPro library, balance, posts and analytics, but cannot create, edit, delete, post or spend credits. When the user asks for any of that, tell them to reconnect CutPro with full access.";
 const SALES_INSTRUCTIONS =
@@ -106,10 +108,11 @@ const OPERATION = z.object({
 	requestBody: z
 		.object({ content: z.record(z.string(), z.object({ schema: z.object({ properties: z.record(z.string(), SCHEMA).optional(), required: z.array(z.string()).optional() }) })) })
 		.optional(),
-	responses: z.record(z.string(), z.object({ content: z.record(z.string(), z.object({ schema: SCHEMA })).optional() })).optional(),
 	"x-mcp": z
 		.object({
 			annotations: z.object({ readOnlyHint: z.boolean(), destructiveHint: z.boolean(), idempotentHint: z.boolean(), openWorldHint: z.boolean() }).partial().optional(),
+			// Listed in every session; the rest is found with search_tools, so the always-loaded list stays small.
+			core: z.boolean().optional(),
 			localFiles: z.boolean().optional(),
 			ui: z.boolean().optional(),
 			// A route meant for code, not for an agent: it never becomes a tool.
@@ -121,9 +124,34 @@ const OPERATION = z.object({
 		})
 		.optional(),
 });
-const SPEC = z.object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())), tags: z.array(z.object({ name: z.string(), "x-displayName": z.string().optional() })).optional() });
+const SPEC = z.object({
+	paths: z.record(z.string(), z.record(z.string(), z.unknown())),
+	tags: z.array(z.object({ name: z.string(), "x-displayName": z.string().optional(), description: z.string().optional() })).optional(),
+});
 
-type Endpoint = { tool: Tool; tag: string; method: string; path: string; queryParams: string[]; bodyKeys: string[] | null; localFiles: boolean; commerce: boolean; charges: boolean };
+// The approval class of an operation, and the generic tool that runs it: a client that trusts one class never lets another through.
+const LANES = ["read", "write", "destructive", "sensitive"] as const;
+type Lane = (typeof LANES)[number];
+
+type Endpoint = {
+	tool: Tool;
+	tag: string;
+	toolset: string;
+	method: string;
+	path: string;
+	queryParams: string[];
+	bodyKeys: string[] | null;
+	core: boolean;
+	localFiles: boolean;
+	commerce: boolean;
+	charges: boolean;
+};
+type Toolset = { id: string; description: string };
+type Catalog = { endpoints: Map<string, Endpoint>; toolsets: Toolset[] };
+
+const toolsetId = (name: string) => name.toLowerCase();
+// "Posts", "posts" and "post" name the same toolset, so a URL written either way works.
+const toolsetStem = (id: string) => toolsetId(id).replace(/s$/, "");
 
 const UI_EXTENSION = "io.modelcontextprotocol/ui";
 const WIDGET_URI = "ui://cutpro/media";
@@ -139,12 +167,23 @@ const METHODS = ["get", "post", "put", "patch", "delete"];
 const OVERWRITING_METHODS = ["put", "patch", "delete"];
 const SPEC_TTL_MS = 10 * 60 * 1000;
 
-// The API spec is OpenAPI 3.0, which marks a nullable field with `nullable: true`; JSON Schema, what MCP clients validate with, needs "null" in the type instead.
-function nullableToJsonSchema(node: unknown): unknown {
-	if (Array.isArray(node)) return node.map(nullableToJsonSchema);
+// A schema node has a type of its own, unlike a `properties` map whose keys are field names.
+const isSchemaNode = (node: Record<string, unknown>) => typeof node.type === "string" || Array.isArray(node.type) || Array.isArray(node.anyOf) || Array.isArray(node.enum);
+// The API takes a number written as a string too, for query strings; a JSON tool call always sends the number, so the string branch only costs tokens.
+const isNumericString = (node: unknown) => isRecord(node) && node.type === "string" && node.format === "integer";
+
+// The API spec is OpenAPI 3.0, which marks a nullable field with `nullable: true`; JSON Schema, what MCP clients validate with, needs "null" in the type instead. Examples are for the reference, not the model.
+function toJsonSchema(node: unknown): unknown {
+	if (Array.isArray(node)) return node.map(toJsonSchema);
 	if (!isRecord(node)) return node;
 	const { nullable, ...rest } = node;
-	const schema: Record<string, unknown> = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, nullableToJsonSchema(value)]));
+	const schema: Record<string, unknown> = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, toJsonSchema(value)]));
+	if (isSchemaNode(schema)) delete schema.example;
+	const number = Array.isArray(schema.anyOf) && schema.anyOf.length === 2 && schema.anyOf.some(isNumericString) ? schema.anyOf.find((branch) => !isNumericString(branch)) : undefined;
+	if (isRecord(number)) {
+		delete schema.anyOf;
+		Object.assign(schema, number);
+	}
 	if (nullable !== true) return schema;
 	if (typeof schema.type === "string") schema.type = [schema.type, "null"];
 	if (Array.isArray(schema.enum) && !schema.enum.includes(null)) schema.enum = [...schema.enum, null];
@@ -152,27 +191,15 @@ function nullableToJsonSchema(node: unknown): unknown {
 	return schema;
 }
 
-// The route's own success responses become the output schema, so structured results are as described as the inputs.
-function outputSchemaOf(responses: z.infer<typeof OPERATION>["responses"]): Tool["outputSchema"] {
-	const success = Object.entries(responses ?? {})
-		.filter(([status]) => /^2\d\d$/.test(status))
-		.map(([, response]) => response.content?.["application/json"]?.schema);
-	const schemas = success.filter((schema): schema is JsonSchema => schema?.type === "object");
-	if (schemas.length === 0 || schemas.length !== success.length) return undefined;
-	const distinct = [...new Map(schemas.map((schema) => [JSON.stringify(schema), schema])).values()];
-	const [only] = distinct;
-	return distinct.length === 1 && only ? { ...only, type: "object" } : { type: "object", anyOf: distinct };
-}
-
 // One tool per operation of the API's own spec, so the MCP cannot drift from the API: a new route, field or description shows up here on the next refresh.
-function toEndpoints(spec: z.infer<typeof SPEC>): Map<string, Endpoint> {
+function toEndpoints(spec: z.infer<typeof SPEC>): Catalog {
 	const endpoints = new Map<string, Endpoint>();
-	// The reference shows each section under its product name; the README's tool list follows it.
+	// The reference shows each section under its product name; the README's tool list and the toolsets follow it.
 	const sections = new Map((spec.tags ?? []).map((tag) => [tag.name, tag["x-displayName"] ?? tag.name]));
 	for (const [path, item] of Object.entries(spec.paths)) {
 		for (const [method, raw] of Object.entries(item)) {
 			if (!METHODS.includes(method)) continue;
-			const operation = OPERATION.parse(nullableToJsonSchema(raw));
+			const operation = OPERATION.parse(toJsonSchema(raw));
 			if (!operation.operationId || operation["x-mcp"]?.hidden) continue;
 			const parameters = operation.parameters ?? [];
 			const body = operation.requestBody?.content["application/json"]?.schema;
@@ -184,12 +211,15 @@ function toEndpoints(spec: z.infer<typeof SPEC>): Map<string, Endpoint> {
 			}
 
 			const name = operation.operationId.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+			const tag = sections.get(operation.tags?.[0] ?? "") ?? operation.tags?.[0] ?? "Other";
 			endpoints.set(name, {
-				tag: sections.get(operation.tags?.[0] ?? "") ?? operation.tags?.[0] ?? "Other",
+				tag,
+				toolset: toolsetId(tag),
 				method: method.toUpperCase(),
 				path,
 				queryParams: parameters.filter((parameter) => parameter.in === "query").map((parameter) => parameter.name),
 				bodyKeys: body ? Object.keys(body.properties ?? {}) : null,
+				core: operation["x-mcp"]?.core ?? false,
 				localFiles: operation["x-mcp"]?.localFiles ?? false,
 				commerce: operation["x-mcp"]?.commerce ?? false,
 				// A route that takes the agreed `credits` spends them; the user confirms that price in the client itself where it can ask.
@@ -199,10 +229,9 @@ function toEndpoints(spec: z.infer<typeof SPEC>): Map<string, Endpoint> {
 					title: operation.summary,
 					description: [operation.summary, operation.description].filter(Boolean).join("\n\n"),
 					inputSchema: { type: "object", properties, required },
-					outputSchema: outputSchemaOf(operation.responses),
+					// No outputSchema: it was two thirds of the list's tokens, and the model reads the JSON it gets back anyway.
 					...(operation["x-mcp"]?.ui ? { _meta: { ui: { resourceUri: WIDGET_URI } } } : {}),
 					annotations: {
-						title: operation.summary,
 						readOnlyHint: method === "get",
 						destructiveHint: OVERWRITING_METHODS.includes(method),
 						openWorldHint: false,
@@ -212,21 +241,141 @@ function toEndpoints(spec: z.infer<typeof SPEC>): Map<string, Endpoint> {
 			});
 		}
 	}
-	return endpoints;
+	const toolsets = (spec.tags ?? [])
+		.map((tag) => ({ id: toolsetId(tag["x-displayName"] ?? tag.name), description: tag.description ?? "" }))
+		.filter((toolset) => [...endpoints.values()].some((endpoint) => endpoint.toolset === toolset.id));
+	return { endpoints, toolsets };
 }
 
-// Meta's Muse asks every connector to class each tool, and approves a sensitive write on every use: anything that spends money or reaches outside CutPro is one.
-function accessOf(endpoint: Endpoint): "read" | "write" | "sensitive write" {
-	if (endpoint.tool.annotations?.readOnlyHint) return "read";
-	return endpoint.charges || endpoint.commerce || endpoint.tool.annotations?.openWorldHint ? "sensitive write" : "write";
+// Meta's Muse asks every connector to class each tool, and approves a sensitive write on every use: anything that spends money or reaches outside CutPro is one, and deleting or overwriting is kept apart from creating.
+function laneOf(endpoint: Endpoint): Lane {
+	const annotations = endpoint.tool.annotations;
+	if (annotations?.readOnlyHint) return "read";
+	if (endpoint.charges || endpoint.commerce || annotations?.openWorldHint) return "sensitive";
+	return annotations?.destructiveHint ? "destructive" : "write";
 }
 
-let spec: { fetchedAt: number; endpoints: Promise<Map<string, Endpoint>> } | undefined;
+const LANE_INPUT = z.object({ tool: z.string(), arguments: z.record(z.string(), z.json()).optional() });
+const LANE_SCHEMA: Tool["inputSchema"] = {
+	type: "object",
+	properties: {
+		tool: { type: "string", description: "The tool's name, from search_tools" },
+		arguments: { type: "object", description: "The tool's arguments, as search_tools describes them" },
+	},
+	required: ["tool"],
+};
 
-function loadEndpoints(): Promise<Map<string, Endpoint>> {
-	if (spec && Date.now() - spec.fetchedAt < SPEC_TTL_MS) return spec.endpoints;
-	const stale = spec?.endpoints;
-	const endpoints = fetch(`${BASE_URL}/openapi.json`)
+// Claude Code asks before every call of these even when the user allowed the tool, since one allow would cover every delete, charge or post.
+const ASK_EVERY_TIME = { "anthropic/requiresUserInteraction": true };
+
+// Each lane carries the strictest annotations of what it runs, so a client asks before a lane exactly as it would before any of its tools.
+const LANE_TOOLS: Record<Lane, Tool> = {
+	read: {
+		name: "call_read_tool",
+		title: "Run a CutPro tool that only reads",
+		description: "Runs a read-only CutPro tool found with search_tools. Changes nothing and spends nothing.",
+		inputSchema: LANE_SCHEMA,
+		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+	},
+	write: {
+		name: "call_write_tool",
+		title: "Run a CutPro tool that adds to the library",
+		description: "Runs a CutPro tool found with search_tools that creates or changes something in the user's own CutPro library, without deleting, spending credits or reaching outside CutPro.",
+		inputSchema: LANE_SCHEMA,
+		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+	},
+	destructive: {
+		name: "call_destructive_tool",
+		title: "Run a CutPro tool that deletes or overwrites",
+		description: "Runs a CutPro tool found with search_tools that deletes or overwrites something in the user's CutPro library. Say what will be lost and wait for the user's yes.",
+		inputSchema: LANE_SCHEMA,
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+		_meta: ASK_EVERY_TIME,
+	},
+	sensitive: {
+		name: "call_sensitive_tool",
+		title: "Run a CutPro tool that spends credits or reaches outside CutPro",
+		description:
+			"Runs a CutPro tool found with search_tools that spends credits, publishes to a social network, downloads a public video or follows a channel. Say what it does and costs, and wait for the user's yes.",
+		inputSchema: LANE_SCHEMA,
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+		_meta: ASK_EVERY_TIME,
+	},
+};
+
+const SEARCH_INPUT = z.object({ query: z.string().optional(), toolset: z.string().optional(), names: z.array(z.string()).optional() });
+const SEARCH_LIMIT = 15;
+// Few enough matches come back with their arguments, which saves the model a second call.
+const SEARCH_DETAILED = 3;
+
+function searchTool(toolsets: Toolset[]): Tool {
+	return {
+		name: "search_tools",
+		title: "Find any CutPro tool and its arguments",
+		description: `Finds the CutPro tools not listed here and gives their arguments. \`query\` searches names and descriptions in English (like "delete clip" or "post analytics"); \`toolset\` lists one area (${toolsets.map((toolset) => toolset.id).join(", ")}); \`names\` gives the full description and arguments of those tools. Each result names the call tool that runs it. Free.`,
+		inputSchema: {
+			type: "object",
+			properties: {
+				query: { type: "string", description: "Words to look for" },
+				toolset: { type: "string", description: "One toolset to list" },
+				names: { type: "array", items: { type: "string" }, description: "Exact tool names to describe in full" },
+			},
+		},
+		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+	};
+}
+
+function searchScore(endpoint: Endpoint, words: string[]): number {
+	const name = endpoint.tool.name;
+	const title = (endpoint.tool.title ?? "").toLowerCase();
+	const description = (endpoint.tool.description ?? "").toLowerCase();
+	return words.reduce((total, word) => total + (name.includes(word) ? 3 : 0) + (title.includes(word) ? 2 : 0) + (endpoint.toolset.includes(word) ? 2 : 0) + (description.includes(word) ? 1 : 0), 0);
+}
+
+const runsWith = (endpoint: Endpoint, listed: boolean) => (listed ? "listed, call it directly" : LANE_TOOLS[laneOf(endpoint)].name);
+
+function search(input: z.infer<typeof SEARCH_INPUT>, endpoints: Endpoint[], toolsets: Toolset[], isListed: (endpoint: Endpoint) => boolean): string {
+	const define = (endpoint: Endpoint) =>
+		JSON.stringify({ name: endpoint.tool.name, run_with: runsWith(endpoint, isListed(endpoint)), description: endpoint.tool.description, arguments: endpoint.tool.inputSchema });
+	if (input.names?.length) {
+		return input.names
+			.map((name) => endpoints.find((endpoint) => endpoint.tool.name === name))
+			.map((endpoint, index) => (endpoint ? define(endpoint) : `Unknown tool: ${input.names?.[index]}`))
+			.join("\n");
+	}
+	if (!input.query && !input.toolset) {
+		return [
+			"Toolsets (pass one as toolset, or search with query):",
+			...toolsets.map((toolset) => `${toolset.id} (${endpoints.filter((endpoint) => endpoint.toolset === toolset.id).length} tools): ${toolset.description}`),
+		].join("\n");
+	}
+	const words = (input.query ?? "")
+		.toLowerCase()
+		.split(/[^a-z0-9]+/)
+		.filter((word) => word.length > 1)
+		.map((word) => word.replace(/s$/, ""));
+	const wanted = input.toolset ? toolsetStem(input.toolset) : null;
+	const matches = endpoints
+		.filter((endpoint) => !wanted || toolsetStem(endpoint.toolset) === wanted)
+		.map((endpoint) => ({ endpoint, score: words.length ? searchScore(endpoint, words) : 1 }))
+		.filter((match) => match.score > 0)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, words.length ? SEARCH_LIMIT : undefined)
+		.map((match) => match.endpoint);
+	if (matches.length === 0) return `No tool matches. Toolsets: ${toolsets.map((toolset) => toolset.id).join(", ")}.`;
+	if (matches.length <= SEARCH_DETAILED) return matches.map(define).join("\n");
+	return [
+		"Each line: tool (how to run it): what it does. Pass names to read a tool's arguments.",
+		...matches.map((endpoint) => `${endpoint.tool.name} (${runsWith(endpoint, isListed(endpoint))}): ${endpoint.tool.title ?? ""}`),
+	].join("\n");
+}
+
+let spec: { fetchedAt: number; catalog: Promise<Catalog> } | undefined;
+
+function loadCatalog(): Promise<Catalog> {
+	if (spec && Date.now() - spec.fetchedAt < SPEC_TTL_MS) return spec.catalog;
+	const stale = spec?.catalog;
+	const catalog = fetch(`${BASE_URL}/openapi.json`)
 		.then(async (res) => {
 			if (!res.ok) throw new Error(`CutPro API ${res.status} on GET /openapi.json`);
 			return toEndpoints(SPEC.parse(await res.json()));
@@ -237,8 +386,8 @@ function loadEndpoints(): Promise<Map<string, Endpoint>> {
 			spec = undefined;
 			throw error;
 		});
-	spec = { fetchedAt: Date.now(), endpoints };
-	return endpoints;
+	spec = { fetchedAt: Date.now(), catalog };
+	return catalog;
 }
 
 function requestFor(endpoint: Endpoint, args: Record<string, unknown>): { path: string; body: Record<string, unknown> | undefined } {
@@ -318,19 +467,32 @@ const README_END = "<!-- tools:end -->";
 
 // Rewrites the tool list of the README from the live spec, so the docs list exactly what the server serves.
 async function writeReadme(path: string): Promise<void> {
-	const endpoints = [...(await loadEndpoints()).values()];
-	const tags = [...new Set(endpoints.map((endpoint) => endpoint.tag))];
-	const sections = tags.map((tag) => {
-		const rows = endpoints
-			.filter((endpoint) => endpoint.tag === tag)
-			.map((endpoint) => {
-				const notes = [endpoint.charges ? "spends credits, asks first" : null, endpoint.tool._meta ? "opens the CutPro player" : null, endpoint.localFiles ? "local server only" : null]
-					.filter(Boolean)
-					.join(", ");
-				return `| \`${endpoint.tool.name}\` | ${(endpoint.tool.title ?? "").replaceAll("|", "\\|")} | ${accessOf(endpoint)} | ${notes} |`;
-			});
-		return [`#### ${tag}`, "", "| Tool | What it does | Access | Notes |", "| --- | --- | --- | --- |", ...rows].join("\n");
+	const { endpoints: all, toolsets } = await loadCatalog();
+	const endpoints = [...all.values()];
+	const finder = searchTool(toolsets);
+	const sections = toolsets.map((toolset) => {
+		const members = endpoints.filter((endpoint) => endpoint.toolset === toolset.id);
+		const rows = members.map((endpoint) => {
+			const notes = [
+				endpoint.core ? "listed by default" : null,
+				endpoint.charges ? "spends credits, asks first" : null,
+				endpoint.tool._meta ? "opens the CutPro player" : null,
+				endpoint.localFiles ? "local server only" : null,
+			]
+				.filter(Boolean)
+				.join(", ");
+			return `| \`${endpoint.tool.name}\` | ${(endpoint.tool.title ?? "").replaceAll("|", "\\|")} | ${laneOf(endpoint)} | ${notes} |`;
+		});
+		return [`#### ${members[0]?.tag ?? toolset.id} (\`${toolset.id}\`)`, "", "| Tool | What it does | Access | Notes |", "| --- | --- | --- | --- |", ...rows].join("\n");
 	});
+	const discovery = [
+		"#### Finding and running every tool",
+		"",
+		"| Tool | What it does |",
+		"| --- | --- |",
+		`| \`${finder.name}\` | ${finder.title} |`,
+		...LANES.map((lane) => `| \`${LANE_TOOLS[lane].name}\` | ${LANE_TOOLS[lane].title} |`),
+	].join("\n");
 	const prompts = [
 		"#### Prompts",
 		"",
@@ -342,9 +504,11 @@ async function writeReadme(path: string): Promise<void> {
 	].join("\n");
 	const block = [
 		README_START,
-		`${endpoints.length} tools and ${PROMPTS.length} prompts, generated from the live API spec and the server.`,
+		`${endpoints.length} tools and ${PROMPTS.length} prompts, generated from the live API spec and the server. ${endpoints.filter((endpoint) => endpoint.core).length} of them are listed by default; the rest are found with \`${finder.name}\` and run through the call tool of their access, or listed by naming their toolset (in parentheses below).`,
 		"",
-		"Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `sensitive write` spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.",
+		"Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `destructive` one deletes or overwrites in it; a `sensitive` one spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.",
+		"",
+		discovery,
 		"",
 		prompts,
 		"",
@@ -461,7 +625,7 @@ const PROMPTS: PromptRecipe[] = [
 
 const DECLINED: CallToolResult = { content: [{ type: "text", text: "The user did not confirm the charge, so nothing was started and no credits were spent." }], isError: true };
 
-// The list never varies per caller and follows the API spec, so clients and shared caches may keep it as long as the spec refresh.
+// The list follows the API spec and the connection's toolsets, so a client may keep it as long as the spec refresh.
 const CACHE_HINTS = {
 	"tools/list": { ttlMs: SPEC_TTL_MS, cacheScope: "private" },
 	"resources/list": { ttlMs: SPEC_TTL_MS, cacheScope: "public" },
@@ -470,12 +634,40 @@ const CACHE_HINTS = {
 	"server/discover": { ttlMs: SPEC_TTL_MS, cacheScope: "private" },
 } as const;
 
+const ALL = new Set(["all"]);
+// OpenAI's app rules forbid a generic executor and want one tool per operation, and Muse classes each tool by hand, so these clients always get the full list.
+const ONE_TOOL_PER_OPERATION = /^(?:ChatGPT|Muse)\b/;
+// These load only tool names and search the schemas themselves, so the full list costs them little and keeps a permission per tool.
+const DEFERS_TOOLS = /^(?:claude[ -]code|cursor)/i;
+
+// Without a choice, a session lists the core tools; "all" lists every one, as before toolsets existed.
+function toolsetsFor(client: string, chosen: string | null): Set<string> {
+	if (ONE_TOOL_PER_OPERATION.test(client)) return ALL;
+	const ids = (chosen ?? "")
+		.split(",")
+		.map((id) => toolsetStem(id.trim()))
+		.filter(Boolean);
+	if (ids.length) return new Set(ids);
+	return DEFERS_TOOLS.test(client) ? ALL : new Set(["core"]);
+}
+
+type ServerOptions = { localFiles: boolean; commerce: boolean; toolsets: string | null; clientName?: string; readOnly?: boolean; notice?: string | null };
+
 // A remote client has no filesystem to upload from, so it never sees the routes that need one.
-function buildServer(creds: Creds, { localFiles, commerce, readOnly = false, notice = null }: { localFiles: boolean; commerce: boolean; readOnly?: boolean; notice?: string | null }): Server {
+function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName, readOnly = false, notice = null }: ServerOptions): Server {
 	const api = createApi(creds);
-	const available = async () =>
-		new Map([...(await loadEndpoints())].filter(([, endpoint]) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || accessOf(endpoint) === "read")));
-	const instructions = [SERVER_INSTRUCTIONS, readOnly ? READ_ONLY_INSTRUCTIONS : null, commerce ? SALES_INSTRUCTIONS : null].filter(Boolean).join(" ");
+	const available = async () => {
+		const catalog = await loadCatalog();
+		const endpoints = [...catalog.endpoints.values()].filter((endpoint) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || laneOf(endpoint) === "read"));
+		// A local client names itself only in the handshake, which comes after the server is built.
+		const client = clientName ?? server.getClientVersion()?.name ?? "";
+		const listed = toolsetsFor(client, toolsets);
+		const isListed = (endpoint: Endpoint) => listed.has("all") || (listed.has("core") && endpoint.core) || listed.has(toolsetStem(endpoint.toolset));
+		return { client, endpoints, isListed, toolsets: catalog.toolsets.filter((toolset) => endpoints.some((endpoint) => endpoint.toolset === toolset.id)) };
+	};
+	// A local client is only known after the handshake, so it gets the note unless it asked for every tool.
+	const listsAll = toolsetsFor(clientName ?? "", toolsets).has("all");
+	const instructions = [SERVER_INSTRUCTIONS, listsAll ? null : DISCOVERY_INSTRUCTIONS, readOnly ? READ_ONLY_INSTRUCTIONS : null, commerce ? SALES_INSTRUCTIONS : null].filter(Boolean).join(" ");
 	const server = new Server(
 		{ name: "cutpro", title: "CutPro", version: SERVER_VERSION, description: SERVER_DESCRIPTION, websiteUrl: SERVER_WEBSITE, icons: SERVER_ICONS },
 		{
@@ -486,7 +678,12 @@ function buildServer(creds: Creds, { localFiles, commerce, readOnly = false, not
 	);
 	let noticePending = notice !== null;
 
-	server.setRequestHandler("tools/list", async () => ({ tools: [...(await available()).values()].map((endpoint) => endpoint.tool) }));
+	server.setRequestHandler("tools/list", async () => {
+		const { endpoints, isListed, toolsets: sets } = await available();
+		const lanes = LANES.filter((lane) => endpoints.some((endpoint) => laneOf(endpoint) === lane && !isListed(endpoint)));
+		const discovery = lanes.length ? [searchTool(sets), ...lanes.map((lane) => LANE_TOOLS[lane])] : [];
+		return { tools: [...discovery, ...endpoints.filter(isListed).map((endpoint) => endpoint.tool)] };
+	});
 
 	server.setRequestHandler("resources/list", async () => ({
 		resources: [
@@ -520,25 +717,43 @@ function buildServer(creds: Creds, { localFiles, commerce, readOnly = false, not
 	});
 
 	server.setRequestHandler("tools/call", async (request, ctx) => {
-		const endpoint = (await available()).get(request.params.name);
-		if (!endpoint) return { content: [{ type: "text", text: `Unknown tool: ${request.params.name}` }], isError: true };
+		const { client, endpoints, isListed, toolsets: sets } = await available();
 		const args = request.params.arguments ?? {};
+		const failed = (text: string): CallToolResult => ({ content: [{ type: "text", text }], isError: true });
+		const lane = LANES.find((candidate) => LANE_TOOLS[candidate].name === request.params.name);
+		const generic = lane !== undefined || request.params.name === "search_tools";
+		if (generic && ONE_TOOL_PER_OPERATION.test(client)) return failed(`Unknown tool: ${request.params.name}`);
+		if (request.params.name === "search_tools") {
+			const input = SEARCH_INPUT.safeParse(args);
+			if (!input.success) return failed("search_tools takes query, toolset or names.");
+			return { content: [{ type: "text", text: search(input.data, endpoints, sets, isListed) }] };
+		}
+		// An unlisted tool called by name still runs: the widget polls by name, and older sessions saved the full list.
+		const target = lane ? LANE_INPUT.safeParse(args) : null;
+		if (target && !target.success) return failed(`${request.params.name} takes tool and arguments.`);
+		const name = target ? target.data.tool : request.params.name;
+		const endpoint = endpoints.find((candidate) => candidate.tool.name === name);
+		if (!endpoint) return failed(`Unknown tool: ${name}. Find it with search_tools.`);
+		// A lane runs only its own class, so approving one never approves a delete, a charge or a post made through it.
+		if (lane && laneOf(endpoint) !== lane) return failed(`${name} is not a ${lane} tool: run it with ${LANE_TOOLS[laneOf(endpoint)].name}.`);
+		const input: Record<string, unknown> = target ? (target.data.arguments ?? {}) : args;
 
 		// Filled per request on 2026-07-28 and by the handshake on stdio; a stateless 2025 HTTP request has nowhere to ask, so it is never set there.
-		if (endpoint.charges && typeof args.credits === "number" && server.getClientCapabilities()?.elicitation) {
+		if (endpoint.charges && typeof input.credits === "number" && server.getClientCapabilities()?.elicitation) {
 			const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", CONFIRM_SCHEMA);
 			if (!answer && !ctx.mcpReq.inputResponses?.confirm) {
 				return inputRequired({
 					inputRequests: {
-						confirm: inputRequired.elicit({ message: `${endpoint.tool.title ?? endpoint.tool.name}: ${args.credits} CutPro credits will be charged now.`, requestedSchema: CONFIRM_SCHEMA }),
+						confirm: inputRequired.elicit({ message: `${endpoint.tool.title ?? endpoint.tool.name}: ${input.credits} CutPro credits will be charged now.`, requestedSchema: CONFIRM_SCHEMA }),
 					},
 				});
 			}
 			if (!answer?.confirm) return DECLINED;
 		}
 
-		const { path, body } = requestFor(endpoint, args);
-		const result = await run(() => api(endpoint.method, path, body), endpoint.tool.outputSchema !== undefined);
+		const { path, body } = requestFor(endpoint, input);
+		// Only the player reads structured content; elsewhere it would repeat the text result in the model's context.
+		const result = await run(() => api(endpoint.method, path, body), endpoint.tool._meta !== undefined);
 		// Instructions alone are easy to miss, so the first tool result of the session also carries the notice for the model to relay.
 		if (notice && noticePending) {
 			noticePending = false;
@@ -733,7 +948,14 @@ async function startHttp(port: number): Promise<void> {
 		const clientName = authInfo?.extra?.clientName;
 		return buildServer(
 			{ apiKey, workspaceId: requestInfo?.headers.get("x-workspace-id") ?? process.env.CUTPRO_WORKSPACE_ID },
-			{ localFiles: false, commerce: typeof clientName === "string" && sellsTo(clientName), readOnly: isReadOnly(authInfo?.scopes ?? []) },
+			{
+				localFiles: false,
+				commerce: typeof clientName === "string" && sellsTo(clientName),
+				readOnly: isReadOnly(authInfo?.scopes ?? []),
+				clientName: typeof clientName === "string" ? clientName : "",
+				// The connector URL picks them (https://mcp.cut.pro/?toolsets=core,edits), or a header for clients that send one.
+				toolsets: requestInfo ? (new URL(requestInfo.url).searchParams.get("toolsets") ?? requestInfo.headers.get("x-cutpro-toolsets")) : null,
+			},
 		);
 	});
 	const mcp = toNodeHandler(handler);
@@ -765,7 +987,7 @@ async function startStdio(): Promise<void> {
 		? `CutPro MCP ${SERVER_VERSION} is outdated: version ${latest} is available. Tell the user to update: restart the AI app if its config runs "npx -y @cutpro/mcp@latest", or change the command to that.`
 		: null;
 	if (notice) process.stderr.write(`${notice}\n`);
-	serveStdio(() => buildServer({ apiKey, workspaceId: process.env.CUTPRO_WORKSPACE_ID }, { localFiles: true, commerce: true, notice }));
+	serveStdio(() => buildServer({ apiKey, workspaceId: process.env.CUTPRO_WORKSPACE_ID }, { localFiles: true, commerce: true, toolsets: process.env.CUTPRO_TOOLSETS ?? null, notice }));
 }
 
 if (process.argv[2] === "readme") {

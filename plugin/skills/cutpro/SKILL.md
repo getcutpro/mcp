@@ -8,6 +8,8 @@ license: MIT
 
 Every CutPro tool maps to one endpoint of the CutPro API and answers with the API's own JSON. In clients that show MCP Apps, generations, AI characters, clips and renders open in a CutPro player that follows the job until it is ready, so there is no need to poll or paste links when the player is on screen. Errors come back as `{ "code": "...", "extra": { ... } }`: switch on `code`, never on wording. Talk to the user in their language.
 
+Some clients list only the most used tools. When a tool named in this guide is not in your list, `search_tools` with its name gives its arguments and the call tool that runs it (`call_read_tool`, `call_write_tool`, `call_destructive_tool` or `call_sensitive_tool`); pass the tool's name as `tool` and its arguments as `arguments`.
+
 ## Spend and publish only after the user agrees
 
 Tools that spend credits or publish (`create_generation`, `create_persona`, `regenerate_persona`, `create_persona_video`, `create_submission`, `retry_submission`, `create_transcription`, `import_transcription`, `create_monitor`, `start_monitor`, `write_post_description`, `create_post`, `publish_post`, `retry_post_item`) are marked destructive. Before calling one, say what it will do and what it costs, and wait for a yes. The price is always free to read first: `quote_generation` for anything generated, `get_persona_catalog` and `quote_persona_swap` for AI characters, `analyze_video` for clipping. When the price is above the balance (`get_balance`), say so before the user agrees, not after.
