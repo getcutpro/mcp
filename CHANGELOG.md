@@ -2,6 +2,10 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.2 (2026-12-21)
+
+- ChatGPT and Muse sessions no longer include the `edit_sequence` and `edit_quickstart` tools, which rely on a command language instead of exposing one tool per operation.
+
 ## 3.11.1 (2026-12-21)
 
 - Bumps the CutPro plugin version from 1.4.0 to 1.5.0.
