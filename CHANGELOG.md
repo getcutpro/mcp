@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.9.0 (2026-12-21)
+
+- Tool calls that return an image now send it to the model as a real image instead of base64 text. This saves a large number of tokens and lets the model see the picture.
+- Tool results that include an image also carry their remaining fields as a separate text part.
+
 ## 3.8.0 (2026-12-17)
 
 - Story analytics are no longer described as missing for Instagram. The cutpro skill now says a story stops counting once it expires after 24 hours.

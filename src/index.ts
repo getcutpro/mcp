@@ -26,10 +26,21 @@ const BASE_URL = process.env.CUTPRO_API_URL ?? "https://api.cut.pro/api/v1";
 
 const SERVER_VERSION = pkg.version;
 
+// Crawlers and connector directories fetch these; nobody investigates them.
+const UNTRACED_PATHS = /^\/(\.well-known\/|server-card|favicon\.ico)/;
+// The rate the Bun services use, sized to the self-hosted Sentry box.
+const TRACE_SAMPLE_RATE = 0.02;
+
 // Only our hosted instance sets SENTRY_DSN (services/ecosystem.config.js), so the published package never loads the SDK.
 if (process.env.SENTRY_DSN) {
 	const Sentry = await import("@sentry/node");
-	Sentry.init({ release: SERVER_VERSION, integrations: [Sentry.consoleLoggingIntegration(), Sentry.captureConsoleIntegration({ levels: ["error"] })] });
+	Sentry.init({
+		release: SERVER_VERSION,
+		tracesSampler: ({ name, inheritOrSampleWith }) => inheritOrSampleWith(UNTRACED_PATHS.test(name.slice(name.indexOf(" ") + 1)) ? 0 : TRACE_SAMPLE_RATE),
+		// Trace headers go only to our API, so a tool call shows up in the same trace as the request it made there.
+		tracePropagationTargets: [new URL(BASE_URL).origin],
+		integrations: [Sentry.consoleLoggingIntegration(), Sentry.captureConsoleIntegration({ levels: ["error"] })],
+	});
 }
 const SERVER_DESCRIPTION = "Create images, videos, music, voices, sound effects and 3D with any AI model, plus AI video clips.";
 const SERVER_INSTRUCTIONS =
@@ -246,6 +257,18 @@ function requestFor(endpoint: Endpoint, args: Record<string, unknown>): { path: 
 async function run(fetcher: () => Promise<unknown>, structured: boolean): Promise<CallToolResult> {
 	try {
 		const out = (await fetcher()) ?? { ok: true };
+		// A picture goes to the model as an image: as JSON text its base64 would cost a hundred times the tokens and show nothing.
+		if (isRecord(out)) {
+			const { image, ...rest } = out;
+			if (isRecord(image) && typeof image.data === "string" && typeof image.mime_type === "string") {
+				return {
+					content: [
+						{ type: "image", data: image.data, mimeType: image.mime_type },
+						{ type: "text", text: JSON.stringify(rest) },
+					],
+				};
+			}
+		}
 		return { content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out) }], structuredContent: structured && isRecord(out) ? out : undefined };
 	} catch (err) {
 		const message = err instanceof Error ? err.message : String(err);

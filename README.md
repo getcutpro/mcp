@@ -108,7 +108,7 @@ One tool per [CutPro API](https://cut.pro/docs/reference) endpoint, built from t
 
 <!-- tools:start -->
 
-143 tools and 10 prompts, generated from the live API spec and the server.
+149 tools and 10 prompts, generated from the live API spec and the server.
 
 Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `sensitive write` spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.
 
@@ -140,11 +140,14 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Balance
 
-| Tool                  | What it does      | Access | Notes |
-| --------------------- | ----------------- | ------ | ----- |
-| `get_balance`         | Get balance       | read   |       |
-| `get_balance_history` | List transactions | read   |       |
-| `list_credit_offers`  | List offers       | read   |       |
+| Tool                  | What it does      | Access          | Notes                      |
+| --------------------- | ----------------- | --------------- | -------------------------- |
+| `get_balance`         | Get balance       | read            |                            |
+| `get_balance_history` | List transactions | read            |                            |
+| `list_credit_offers`  | List offers       | read            |                            |
+| `transfer_credits`    | Transfer credits  | sensitive write | spends credits, asks first |
+| `get_auto_topup`      | Get auto top-up   | read            |                            |
+| `get_purchase`        | Get a purchase    | read            |                            |
 
 #### Videos
 
@@ -227,6 +230,14 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | Tool             | What it does   | Access | Notes |
 | ---------------- | -------------- | ------ | ----- |
 | `list_templates` | List templates | read   |       |
+
+#### Edits
+
+| Tool                  | What it does             | Access | Notes |
+| --------------------- | ------------------------ | ------ | ----- |
+| `list_edit_sequences` | List an edit's sequences | read   |       |
+| `get_edit_sequence`   | Get a sequence           | read   |       |
+| `apply_edit_ops`      | Edit a sequence          | write  |       |
 
 #### Renders
 
