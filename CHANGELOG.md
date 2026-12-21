@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.10.1 (2026-12-21)
+
+- The hosted MCP server now reports tracing spans for tool calls, prompt reads and resource reads, so its operators can monitor them.
+- Nothing changes when you run the package yourself: it still never loads the Sentry SDK, and tool, prompt and resource behavior is unchanged.
+
 ## 3.10.0 (2026-12-21)
 
 - By default, sessions now list only the 20 most used tools, plus `search_tools` and four call tools. `search_tools` finds any other tool with its arguments. The call tools are `call_read_tool`, `call_write_tool`, `call_destructive_tool` and `call_sensitive_tool`. This cuts the tool list from about 35 thousand tokens to about 6 thousand.

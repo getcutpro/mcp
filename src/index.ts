@@ -32,14 +32,14 @@ const UNTRACED_PATHS = /^\/(\.well-known\/|server-card|favicon\.ico)/;
 const TRACE_SAMPLE_RATE = 0.02;
 
 // Only our hosted instance sets SENTRY_DSN (services/ecosystem.config.js), so the published package never loads the SDK.
-if (process.env.SENTRY_DSN) {
-	const Sentry = await import("@sentry/node");
-	Sentry.init({
+const sentry = process.env.SENTRY_DSN ? await import("@sentry/node") : undefined;
+if (sentry) {
+	sentry.init({
 		release: SERVER_VERSION,
 		tracesSampler: ({ name, inheritOrSampleWith }) => inheritOrSampleWith(UNTRACED_PATHS.test(name.slice(name.indexOf(" ") + 1)) ? 0 : TRACE_SAMPLE_RATE),
 		// Trace headers go only to our API, so a tool call shows up in the same trace as the request it made there.
 		tracePropagationTargets: [new URL(BASE_URL).origin],
-		integrations: [Sentry.consoleLoggingIntegration(), Sentry.captureConsoleIntegration({ levels: ["error"] })],
+		integrations: [sentry.consoleLoggingIntegration(), sentry.captureConsoleIntegration({ levels: ["error"] })],
 	});
 }
 const SERVER_DESCRIPTION = "Create images, videos, music, voices, sound effects and 3D with any AI model, plus AI video clips.";
@@ -651,6 +651,14 @@ function toolsetsFor(client: string, chosen: string | null): Set<string> {
 	return DEFERS_TOOLS.test(client) ? ALL : new Set(["core"]);
 }
 
+// The MCP pages read these spans by method and by tool, resource or prompt; only the hosted HTTP server reports.
+type McpTarget = { "gen_ai.tool.name": string; "mcp.tool.name": string } | { "gen_ai.prompt.name": string; "mcp.prompt.name": string } | { "mcp.resource.uri": string };
+
+function mcpTraced<T>(method: string, target: string, attributes: McpTarget, fn: () => Promise<T>): Promise<T> {
+	if (!sentry) return fn();
+	return sentry.startSpan({ op: "mcp.server", name: `${method} ${target}`, attributes: { "mcp.method.name": method, "mcp.transport": "http", "network.transport": "tcp", ...attributes } }, fn);
+}
+
 type ServerOptions = { localFiles: boolean; commerce: boolean; toolsets: string | null; clientName?: string; readOnly?: boolean; notice?: string | null };
 
 // A remote client has no filesystem to upload from, so it never sees the routes that need one.
@@ -702,65 +710,71 @@ function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName,
 
 	server.setRequestHandler("prompts/list", async () => ({ prompts: PROMPTS.map(({ name, title, description, arguments: args }) => ({ name, title, description, arguments: args })) }));
 
-	server.setRequestHandler("prompts/get", async (request) => {
-		const prompt = PROMPTS.find((candidate) => candidate.name === request.params.name);
-		if (!prompt) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown prompt: ${request.params.name}`);
-		const args = request.params.arguments ?? {};
-		const missing = prompt.arguments.find((argument) => argument.required && !args[argument.name]);
-		if (missing) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Missing argument: ${missing.name}`);
-		return { description: prompt.description, messages: [{ role: "user", content: { type: "text", text: prompt.text(args) } }] };
-	});
+	server.setRequestHandler("prompts/get", (request) =>
+		mcpTraced("prompts/get", request.params.name, { "gen_ai.prompt.name": request.params.name, "mcp.prompt.name": request.params.name }, async () => {
+			const prompt = PROMPTS.find((candidate) => candidate.name === request.params.name);
+			if (!prompt) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown prompt: ${request.params.name}`);
+			const args = request.params.arguments ?? {};
+			const missing = prompt.arguments.find((argument) => argument.required && !args[argument.name]);
+			if (missing) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Missing argument: ${missing.name}`);
+			return { description: prompt.description, messages: [{ role: "user", content: { type: "text", text: prompt.text(args) } }] };
+		}),
+	);
 
-	server.setRequestHandler("resources/read", async (request) => {
-		if (request.params.uri !== WIDGET_URI) throw new ResourceNotFoundError(request.params.uri);
-		return { contents: [{ uri: WIDGET_URI, mimeType: WIDGET_MIME, text: WIDGET_HTML, _meta: { ui: WIDGET_UI } }] };
-	});
+	server.setRequestHandler("resources/read", (request) =>
+		mcpTraced("resources/read", request.params.uri, { "mcp.resource.uri": request.params.uri }, async () => {
+			if (request.params.uri !== WIDGET_URI) throw new ResourceNotFoundError(request.params.uri);
+			return { contents: [{ uri: WIDGET_URI, mimeType: WIDGET_MIME, text: WIDGET_HTML, _meta: { ui: WIDGET_UI } }] };
+		}),
+	);
 
-	server.setRequestHandler("tools/call", async (request, ctx) => {
-		const { client, endpoints, isListed, toolsets: sets } = await available();
-		const args = request.params.arguments ?? {};
-		const failed = (text: string): CallToolResult => ({ content: [{ type: "text", text }], isError: true });
-		const lane = LANES.find((candidate) => LANE_TOOLS[candidate].name === request.params.name);
-		const generic = lane !== undefined || request.params.name === "search_tools";
-		if (generic && ONE_TOOL_PER_OPERATION.test(client)) return failed(`Unknown tool: ${request.params.name}`);
-		if (request.params.name === "search_tools") {
-			const input = SEARCH_INPUT.safeParse(args);
-			if (!input.success) return failed("search_tools takes query, toolset or names.");
-			return { content: [{ type: "text", text: search(input.data, endpoints, sets, isListed) }] };
-		}
-		// An unlisted tool called by name still runs: the widget polls by name, and older sessions saved the full list.
-		const target = lane ? LANE_INPUT.safeParse(args) : null;
-		if (target && !target.success) return failed(`${request.params.name} takes tool and arguments.`);
-		const name = target ? target.data.tool : request.params.name;
-		const endpoint = endpoints.find((candidate) => candidate.tool.name === name);
-		if (!endpoint) return failed(`Unknown tool: ${name}. Find it with search_tools.`);
-		// A lane runs only its own class, so approving one never approves a delete, a charge or a post made through it.
-		if (lane && laneOf(endpoint) !== lane) return failed(`${name} is not a ${lane} tool: run it with ${LANE_TOOLS[laneOf(endpoint)].name}.`);
-		const input: Record<string, unknown> = target ? (target.data.arguments ?? {}) : args;
-
-		// Filled per request on 2026-07-28 and by the handshake on stdio; a stateless 2025 HTTP request has nowhere to ask, so it is never set there.
-		if (endpoint.charges && typeof input.credits === "number" && server.getClientCapabilities()?.elicitation) {
-			const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", CONFIRM_SCHEMA);
-			if (!answer && !ctx.mcpReq.inputResponses?.confirm) {
-				return inputRequired({
-					inputRequests: {
-						confirm: inputRequired.elicit({ message: `${endpoint.tool.title ?? endpoint.tool.name}: ${input.credits} CutPro credits will be charged now.`, requestedSchema: CONFIRM_SCHEMA }),
-					},
-				});
+	server.setRequestHandler("tools/call", (request, ctx) =>
+		mcpTraced("tools/call", request.params.name, { "gen_ai.tool.name": request.params.name, "mcp.tool.name": request.params.name }, async () => {
+			const { client, endpoints, isListed, toolsets: sets } = await available();
+			const args = request.params.arguments ?? {};
+			const failed = (text: string): CallToolResult => ({ content: [{ type: "text", text }], isError: true });
+			const lane = LANES.find((candidate) => LANE_TOOLS[candidate].name === request.params.name);
+			const generic = lane !== undefined || request.params.name === "search_tools";
+			if (generic && ONE_TOOL_PER_OPERATION.test(client)) return failed(`Unknown tool: ${request.params.name}`);
+			if (request.params.name === "search_tools") {
+				const input = SEARCH_INPUT.safeParse(args);
+				if (!input.success) return failed("search_tools takes query, toolset or names.");
+				return { content: [{ type: "text", text: search(input.data, endpoints, sets, isListed) }] };
 			}
-			if (!answer?.confirm) return DECLINED;
-		}
+			// An unlisted tool called by name still runs: the widget polls by name, and older sessions saved the full list.
+			const target = lane ? LANE_INPUT.safeParse(args) : null;
+			if (target && !target.success) return failed(`${request.params.name} takes tool and arguments.`);
+			const name = target ? target.data.tool : request.params.name;
+			const endpoint = endpoints.find((candidate) => candidate.tool.name === name);
+			if (!endpoint) return failed(`Unknown tool: ${name}. Find it with search_tools.`);
+			// A lane runs only its own class, so approving one never approves a delete, a charge or a post made through it.
+			if (lane && laneOf(endpoint) !== lane) return failed(`${name} is not a ${lane} tool: run it with ${LANE_TOOLS[laneOf(endpoint)].name}.`);
+			const input: Record<string, unknown> = target ? (target.data.arguments ?? {}) : args;
 
-		const { path, body } = requestFor(endpoint, input);
-		// Only the player reads structured content; elsewhere it would repeat the text result in the model's context.
-		const result = await run(() => api(endpoint.method, path, body), endpoint.tool._meta !== undefined);
-		// Instructions alone are easy to miss, so the first tool result of the session also carries the notice for the model to relay.
-		if (notice && noticePending) {
-			noticePending = false;
-			result.content.push({ type: "text", text: notice });
-		}
-		return result;
-	});
+			// Filled per request on 2026-07-28 and by the handshake on stdio; a stateless 2025 HTTP request has nowhere to ask, so it is never set there.
+			if (endpoint.charges && typeof input.credits === "number" && server.getClientCapabilities()?.elicitation) {
+				const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", CONFIRM_SCHEMA);
+				if (!answer && !ctx.mcpReq.inputResponses?.confirm) {
+					return inputRequired({
+						inputRequests: {
+							confirm: inputRequired.elicit({ message: `${endpoint.tool.title ?? endpoint.tool.name}: ${input.credits} CutPro credits will be charged now.`, requestedSchema: CONFIRM_SCHEMA }),
+						},
+					});
+				}
+				if (!answer?.confirm) return DECLINED;
+			}
+
+			const { path, body } = requestFor(endpoint, input);
+			// Only the player reads structured content; elsewhere it would repeat the text result in the model's context.
+			const result = await run(() => api(endpoint.method, path, body), endpoint.tool._meta !== undefined);
+			// Instructions alone are easy to miss, so the first tool result of the session also carries the notice for the model to relay.
+			if (notice && noticePending) {
+				noticePending = false;
+				result.content.push({ type: "text", text: notice });
+			}
+			return result;
+		}),
+	);
 
 	return server;
 }
