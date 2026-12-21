@@ -1,7 +1,7 @@
 {
 	"name": "cutpro",
 	"displayName": "CutPro",
-	"version": "1.4.0",
+	"version": "1.5.0",
 	"description": "Turn long videos and live streams into captioned short clips, edit and render them, transcribe audio and video, and schedule posts to TikTok, Instagram, YouTube and every other social network, all from Claude. See how every post and account performs, with the price shown before anything is spent. In any language.",
 	"author": {
 		"name": "CutPro",

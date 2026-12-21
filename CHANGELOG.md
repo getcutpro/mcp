@@ -2,6 +2,10 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.1 (2026-12-21)
+
+- Bumps the CutPro plugin version from 1.4.0 to 1.5.0.
+
 ## 3.11.0 (2026-12-21)
 
 - Claude apps (such as Claude, Claude Code and Cowork) no longer get the generation, model or AI character tools, or the prompts built on them, to follow the Anthropic Software Directory Policy; other clients keep them.
