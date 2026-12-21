@@ -2,6 +2,10 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.5 (2026-12-21)
+
+- Claude apps no longer get the `transfer_credits` tool, to comply with Anthropic's directory policy on moving financial assets. Other clients are not affected by this change.
+
 ## 3.11.4 (2026-12-21)
 
 - Every tool, including the search and call tools, now provides a readable title in its annotations.

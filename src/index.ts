@@ -56,9 +56,10 @@ const SALES_INSTRUCTIONS =
 const NO_SALES_CLIENT = /^(?:ChatGPT|Codex|Muse)\b/;
 // A token issued before clients were recorded has no name, and stays out of sales until its next refresh within the hour.
 const sellsTo = (clientName: string) => clientName !== "" && !NO_SALES_CLIENT.test(clientName);
-// Anthropic's directory policy bars AI-generated media, music and swapping who appears in a video, so Claude apps never get these toolsets.
+// Anthropic's directory policy bars AI-generated media, music, swapping who appears in a video and moving financial assets, so Claude apps never get these.
 const ANTHROPIC_CLIENT = /^claude\b/i;
 const GENERATIVE_TOOLSETS = new Set(["generations", "models", "personas"]);
+const ASSET_TRANSFER_TOOLS = new Set(["transfer_credits"]);
 const generatesFor = (clientName: string) => !ANTHROPIC_CLIENT.test(clientName);
 const SERVER_WEBSITE = "https://cut.pro/docs/mcp";
 // Hosted on cut.pro so every client, local or remote, shows the same logo without the server serving files.
@@ -692,7 +693,11 @@ function buildServer(creds: Creds, { localFiles, commerce, toolsets, clientName,
 		const client = currentClient();
 		const generates = generatesFor(client);
 		const endpoints = [...catalog.endpoints.values()].filter(
-			(endpoint) => (localFiles || !endpoint.localFiles) && (commerce || !endpoint.commerce) && (!readOnly || laneOf(endpoint) === "read") && (generates || !GENERATIVE_TOOLSETS.has(endpoint.toolset)),
+			(endpoint) =>
+				(localFiles || !endpoint.localFiles) &&
+				(commerce || !endpoint.commerce) &&
+				(!readOnly || laneOf(endpoint) === "read") &&
+				(generates || (!GENERATIVE_TOOLSETS.has(endpoint.toolset) && !ASSET_TRANSFER_TOOLS.has(endpoint.tool.name))),
 		);
 		const listed = toolsetsFor(client, toolsets);
 		const isListed = (endpoint: Endpoint) => listed.has("all") || (listed.has("core") && endpoint.core) || listed.has(toolsetStem(endpoint.toolset));
