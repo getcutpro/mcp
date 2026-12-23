@@ -28,8 +28,7 @@ const SERVER_VERSION = pkg.version;
 
 // Crawlers and connector directories fetch these; nobody investigates them.
 const UNTRACED_PATHS = /^\/(\.well-known\/|server-card|favicon\.ico)/;
-// The rate the Bun services use, sized to the self-hosted Sentry box.
-const TRACE_SAMPLE_RATE = 0.02;
+const TRACE_SAMPLE_RATE = 1;
 
 // Only our hosted instance sets SENTRY_DSN (services/ecosystem.config.js), so the published package never loads the SDK.
 const sentry = process.env.SENTRY_DSN ? await import("@sentry/node") : undefined;

@@ -2,6 +2,14 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.7 (2026-12-23)
+
+- The hosted instance now traces every request for error monitoring (previously a 2% sample), except discovery and favicon requests. The self-run published package is unaffected, as it does not load the monitoring SDK.
+
+## 3.11.6 (2026-12-23)
+
+- The hosted instance now traces every request for error monitoring (previously a 2% sample), except discovery and favicon requests. The self-run published package is unaffected, as it does not load the monitoring SDK.
+
 ## 3.11.5 (2026-12-21)
 
 - Claude apps no longer get the `transfer_credits` tool, to comply with Anthropic's directory policy on moving financial assets. Other clients are not affected by this change.
