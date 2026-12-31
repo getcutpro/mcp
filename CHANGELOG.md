@@ -2,6 +2,10 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.10 (2026-12-31)
+
+- The README now points terminal and script users to the [`cutpro` command](https://github.com/getcutpro/cli), which has every route of the API.
+
 ## 3.11.9 (2026-12-31)
 
 - The documentation links now point to their new addresses: [MCP setup](https://cut.pro/docs/mcp) and the [API reference](https://cut.pro/docs/reference).

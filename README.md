@@ -27,6 +27,8 @@
 
 Every paid call shows the exact price first and waits for your yes.
 
+Working in a terminal or a script? The [`cutpro` command](https://github.com/getcutpro/cli) has every route of the API.
+
 ## Quick start
 
 **ChatGPT, Claude.ai and other web clients:** add a custom connector with this URL and sign in. No API key needed.
