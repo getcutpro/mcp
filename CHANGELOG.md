@@ -2,6 +2,10 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.9 (2026-12-31)
+
+- The documentation links now point to their new addresses: [MCP setup](https://cut.pro/docs/mcp) and the [API reference](https://cut.pro/docs/reference).
+
 ## 3.11.8 (2026-12-31)
 
 - Fixed the HTTP server logging an error as its own when a caller disconnects while still sending a request.

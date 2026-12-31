@@ -6,7 +6,7 @@ Thanks for helping make CutPro MCP better.
 
 This repository is published from CutPro's internal monorepo, so every release replaces its contents. Pull requests are welcome all the same: we review them here and carry the change over, crediting you.
 
-The tools are not written by hand. Each one is generated from the [CutPro API](https://cut.pro/docs/api-reference) spec, so a missing parameter, a wrong description or a missing endpoint is fixed in the API, and the server picks it up within ten minutes. Open an issue for those.
+The tools are not written by hand. Each one is generated from the [CutPro API](https://cut.pro/docs/reference) spec, so a missing parameter, a wrong description or a missing endpoint is fixed in the API, and the server picks it up within ten minutes. Open an issue for those.
 
 ## Run it locally
 
