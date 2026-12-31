@@ -113,7 +113,7 @@ Your assistant loads only what it needs. By default it sees the 20 most used too
 
 <!-- tools:start -->
 
-165 tools and 10 prompts, generated from the live API spec and the server. 20 of them are listed by default; the rest are found with `search_tools` and run through the call tool of their access, or listed by naming their toolset (in parentheses below).
+196 tools and 10 prompts, generated from the live API spec and the server. 20 of them are listed by default; the rest are found with `search_tools` and run through the call tool of their access, or listed by naming their toolset (in parentheses below).
 
 Access: a `read` tool changes nothing; a `write` changes only the user's own CutPro library; a `destructive` one deletes or overwrites in it; a `sensitive` one spends credits, sells credits or reaches outside CutPro (posting to a social network, downloading a public video, following a channel). A connection made read-only lists only the `read` tools.
 
@@ -173,6 +173,7 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `abort_video_multipart_upload`    | Abort a multipart upload    | write       | local server only |
 | `complete_video_upload`           | Complete an upload          | write       | local server only |
 | `list_videos`                     | List videos                 | read        | listed by default |
+| `delete_videos`                   | Delete videos               | destructive |                   |
 | `delete_video`                    | Delete a video              | destructive |                   |
 | `get_video`                       | Get a video                 | read        |                   |
 | `download_video_subtitles`        | Download a video transcript | read        |                   |
@@ -181,14 +182,15 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Submissions (`submissions`)
 
-| Tool                | What it does        | Access      | Notes             |
-| ------------------- | ------------------- | ----------- | ----------------- |
-| `analyze_video`     | Analyze a video     | read        | listed by default |
-| `create_submission` | Create a submission | sensitive   | listed by default |
-| `list_submissions`  | List submissions    | read        |                   |
-| `get_submission`    | Get a submission    | read        | listed by default |
-| `delete_submission` | Delete a submission | destructive |                   |
-| `retry_submission`  | Retry a submission  | sensitive   |                   |
+| Tool                 | What it does        | Access      | Notes             |
+| -------------------- | ------------------- | ----------- | ----------------- |
+| `analyze_video`      | Analyze a video     | read        | listed by default |
+| `create_submission`  | Create a submission | sensitive   | listed by default |
+| `list_submissions`   | List submissions    | read        |                   |
+| `get_submission`     | Get a submission    | read        | listed by default |
+| `delete_submission`  | Delete a submission | destructive |                   |
+| `delete_submissions` | Delete submissions  | destructive |                   |
+| `retry_submission`   | Retry a submission  | sensitive   |                   |
 
 #### Clips (`clips`)
 
@@ -197,7 +199,9 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `apply_template`          | Apply a template to clips  | destructive |                                            |
 | `get_template_job`        | Get clip template progress | read        |                                            |
 | `list_clips`              | List clips                 | read        | listed by default, opens the CutPro player |
+| `get_clip`                | Get a clip                 | read        | opens the CutPro player                    |
 | `delete_clip`             | Delete a clip              | destructive |                                            |
+| `delete_clips`            | Delete clips               | destructive |                                            |
 | `download_clip_subtitles` | Download captions          | read        |                                            |
 | `list_clip_ids`           | List clip IDs              | read        |                                            |
 | `duplicate_clip`          | Duplicate a clip           | write       |                                            |
@@ -219,6 +223,7 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `get_monitor`                | Get a monitor                       | read        |       |
 | `update_monitor`             | Update a monitor                    | sensitive   |       |
 | `delete_monitor`             | Delete a monitor                    | destructive |       |
+| `delete_monitors`            | Delete monitors                     | destructive |       |
 | `start_monitor`              | Start monitoring                    | sensitive   |       |
 | `stop_monitor`               | Stop monitoring                     | sensitive   |       |
 | `list_broadcasts`            | List broadcasts                     | read        |       |
@@ -227,24 +232,32 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `list_broadcast_clips`       | List broadcast clips                | read        |       |
 | `apply_broadcast_template`   | Apply a template to broadcast clips | destructive |       |
 | `get_broadcast_template_job` | Get broadcast template progress     | read        |       |
+| `get_broadcast_clip`         | Get a broadcast clip                | read        |       |
 | `delete_broadcast_clip`      | Delete a broadcast clip             | destructive |       |
 | `delete_broadcast_clips`     | Delete broadcast clips              | destructive |       |
 | `render_broadcast_clip`      | Render a broadcast clip             | write       |       |
 
 #### Strategies (`strategies`)
 
-| Tool              | What it does      | Access      | Notes |
-| ----------------- | ----------------- | ----------- | ----- |
-| `list_strategies` | List strategies   | read        |       |
-| `create_strategy` | Create a strategy | write       |       |
-| `update_strategy` | Update a strategy | destructive |       |
-| `delete_strategy` | Delete a strategy | destructive |       |
+| Tool                | What it does      | Access      | Notes |
+| ------------------- | ----------------- | ----------- | ----- |
+| `list_strategies`   | List strategies   | read        |       |
+| `create_strategy`   | Create a strategy | write       |       |
+| `get_strategy`      | Get a strategy    | read        |       |
+| `update_strategy`   | Update a strategy | destructive |       |
+| `delete_strategy`   | Delete a strategy | destructive |       |
+| `delete_strategies` | Delete strategies | destructive |       |
 
 #### Templates (`templates`)
 
-| Tool             | What it does   | Access | Notes             |
-| ---------------- | -------------- | ------ | ----------------- |
-| `list_templates` | List templates | read   | listed by default |
+| Tool               | What it does      | Access      | Notes             |
+| ------------------ | ----------------- | ----------- | ----------------- |
+| `list_templates`   | List templates    | read        | listed by default |
+| `create_template`  | Create a template | write       |                   |
+| `get_template`     | Get a template    | read        |                   |
+| `update_template`  | Update a template | destructive |                   |
+| `delete_template`  | Delete a template | destructive |                   |
+| `delete_templates` | Delete templates  | destructive |                   |
 
 #### Edits (`edits`)
 
@@ -267,8 +280,10 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `restore_edit_version` | Restore a version                 | destructive |                            |
 | `list_edit_comments`   | List a sequence's comments        | read        |                            |
 | `create_edit_comment`  | Comment on a sequence             | write       |                            |
+| `get_edit_comment`     | Get a comment                     | read        |                            |
 | `update_edit_comment`  | Edit, resolve or reopen a comment | destructive |                            |
 | `delete_edit_comment`  | Delete a comment                  | destructive |                            |
+| `delete_edit_comments` | Delete comments                   | destructive |                            |
 
 #### Renders (`renders`)
 
@@ -281,15 +296,20 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `get_bulk_download`    | Get a bulk download    | read        |                                            |
 | `get_render`           | Get a render           | read        | listed by default, opens the CutPro player |
 | `delete_render`        | Delete a render        | destructive |                                            |
+| `delete_renders`       | Delete renders         | destructive |                                            |
 | `download_render`      | Download a render      | read        | listed by default, opens the CutPro player |
 
 #### Connections (`connections`)
 
-| Tool                  | What it does          | Access | Notes             |
-| --------------------- | --------------------- | ------ | ----------------- |
-| `list_connections`    | List connections      | read   | listed by default |
-| `get_connection_link` | Create a connect link | read   | listed by default |
-| `get_connection`      | Get a connection      | read   |                   |
+| Tool                          | What it does            | Access      | Notes             |
+| ----------------------------- | ----------------------- | ----------- | ----------------- |
+| `list_connections`            | List connections        | read        | listed by default |
+| `delete_connections`          | Disconnect connections  | destructive |                   |
+| `delete_connection`           | Disconnect a connection | destructive |                   |
+| `get_connection`              | Get a connection        | read        |                   |
+| `get_connection_link`         | Create a connect link   | read        | listed by default |
+| `create_telegram_code`        | Create a Telegram code  | write       |                   |
+| `confirm_telegram_connection` | Confirm a Telegram chat | write       |                   |
 
 #### Posts (`posts`)
 
@@ -307,9 +327,11 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `get_post`                 | Get a post               | read        |                            |
 | `cancel_post`              | Cancel a post            | sensitive   |                            |
 | `update_post`              | Update a post            | sensitive   |                            |
+| `cancel_posts`             | Cancel posts             | sensitive   |                            |
 | `reschedule_post_items`    | Reschedule items         | sensitive   |                            |
 | `publish_post`             | Publish a post           | sensitive   |                            |
 | `retry_post_item`          | Retry an item            | sensitive   |                            |
+| `delete_post_items`        | Delete post items        | sensitive   |                            |
 | `delete_post_item`         | Delete a post item       | sensitive   |                            |
 
 #### Analytics (`analytics`)
@@ -338,6 +360,7 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `get_transcription_cues`      | Get the transcript            | read        |                            |
 | `update_transcription_cues`   | Update the transcript         | destructive |                            |
 | `download_transcription`      | Download a transcription file | read        |                            |
+| `delete_transcriptions`       | Delete transcriptions         | destructive |                            |
 
 #### Personas (`personas`)
 
@@ -360,9 +383,12 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 | `rate_persona_version`           | Rate a persona photo      | write       |                                                     |
 | `rate_persona_video`             | Rate a persona video      | destructive |                                                     |
 | `save_persona`                   | Save a persona            | write       |                                                     |
+| `delete_personas`                | Delete personas           | destructive |                                                     |
 | `create_persona_video`           | Create a persona video    | sensitive   | spends credits, asks first, opens the CutPro player |
 | `list_persona_videos`            | List persona videos       | destructive | opens the CutPro player                             |
 | `get_persona_video`              | Get a persona video       | destructive | opens the CutPro player                             |
+| `delete_persona_video`           | Delete a persona video    | destructive |                                                     |
+| `delete_persona_videos`          | Delete persona videos     | destructive |                                                     |
 | `read_persona_shot_product`      | Read a product page       | sensitive   |                                                     |
 | `upload_persona_shot_photo`      | Upload a product photo    | write       | local server only                                   |
 | `create_persona_shot`            | Create a persona photo    | sensitive   | spends credits, asks first                          |
@@ -378,21 +404,26 @@ Ready-made requests your client offers as shortcuts (the `/` menu in Claude).
 
 #### Generations (`generations`)
 
-| Tool                            | What it does           | Access      | Notes                                                                  |
-| ------------------------------- | ---------------------- | ----------- | ---------------------------------------------------------------------- |
-| `get_generation_webhook_secret` | Get the webhook secret | read        |                                                                        |
-| `upload_generation_image`       | Upload an image        | write       | local server only                                                      |
-| `upload_generation_media`       | Upload media           | write       | local server only                                                      |
-| `quote_generation`              | Quote a generation     | read        | listed by default                                                      |
-| `create_generation`             | Create a generation    | sensitive   | listed by default, spends credits, asks first, opens the CutPro player |
-| `list_generations`              | List generations       | read        | listed by default, opens the CutPro player                             |
-| `get_generation`                | Get a generation       | read        | listed by default, opens the CutPro player                             |
-| `delete_generation`             | Delete a generation    | destructive |                                                                        |
-| `open_generation_edit`          | Create an edit         | write       |                                                                        |
-| `improve_generation_prompt`     | Improve a prompt       | sensitive   |                                                                        |
-| `rate_generation`               | Rate a generation      | destructive |                                                                        |
-| `request_generation_refund`     | Request a refund       | write       |                                                                        |
-| `download_generation`           | Download a generation  | destructive |                                                                        |
+| Tool                            | What it does             | Access      | Notes                                                                  |
+| ------------------------------- | ------------------------ | ----------- | ---------------------------------------------------------------------- |
+| `get_generation_webhook_secret` | Get the webhook secret   | read        |                                                                        |
+| `upload_generation_image`       | Upload an image          | write       | local server only                                                      |
+| `delete_generation_image`       | Delete an uploaded image | destructive |                                                                        |
+| `list_generation_media`         | List media               | read        |                                                                        |
+| `upload_generation_media`       | Upload media             | write       | local server only                                                      |
+| `delete_generation_media_files` | Delete media files       | destructive |                                                                        |
+| `delete_generation_media`       | Delete media             | destructive |                                                                        |
+| `quote_generation`              | Quote a generation       | read        | listed by default                                                      |
+| `create_generation`             | Create a generation      | sensitive   | listed by default, spends credits, asks first, opens the CutPro player |
+| `list_generations`              | List generations         | read        | listed by default, opens the CutPro player                             |
+| `get_generation`                | Get a generation         | read        | listed by default, opens the CutPro player                             |
+| `delete_generation`             | Delete a generation      | destructive |                                                                        |
+| `open_generation_edit`          | Create an edit           | write       |                                                                        |
+| `improve_generation_prompt`     | Improve a prompt         | sensitive   |                                                                        |
+| `rate_generation`               | Rate a generation        | destructive |                                                                        |
+| `request_generation_refund`     | Request a refund         | write       |                                                                        |
+| `download_generation`           | Download a generation    | destructive |                                                                        |
+| `delete_generations`            | Delete generations       | destructive |                                                                        |
 
 <!-- tools:end -->
 

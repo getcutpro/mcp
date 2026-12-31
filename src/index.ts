@@ -1013,6 +1013,8 @@ async function startHttp(port: number): Promise<void> {
 
 	// Registered last so it also catches the SDK auth routes' own body parsers: otherwise express answers an HTML 400 carrying the SyntaxError stack and logs it.
 	const badBody: ErrorRequestHandler = (err, req, res, next) => {
+		// The caller hung up while sending, so nobody is left to answer and express would only log it as our error.
+		if (isRecord(err) && err.type === "request.aborted") return;
 		if (!isRecord(err) || err.type !== "entity.parse.failed") {
 			next(err);
 			return;

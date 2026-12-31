@@ -2,6 +2,11 @@
 
 Every release of `@cutpro/mcp`. The tools themselves follow the [CutPro API](https://cut.pro/docs/reference) and change without a release: a new endpoint becomes a tool within ten minutes.
 
+## 3.11.8 (2026-12-31)
+
+- Fixed the HTTP server logging an error as its own when a caller disconnects while still sending a request.
+- Updated the `cutpro` skill so that, when a social account is missing, it first checks for disconnected accounts and reconnects the existing one, keeping its scheduled posts.
+
 ## 3.11.7 (2026-12-23)
 
 - The hosted instance now traces every request for error monitoring (previously a 2% sample), except discovery and favicon requests. The self-run published package is unaffected, as it does not load the monitoring SDK.
